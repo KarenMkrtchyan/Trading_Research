@@ -1,0 +1,9 @@
+ticker,name,bucket,price_dec1,trailing_pe,current_fy_pe,fy_basis,own_median_pe_2021_25,trailing_vs_own_median_pct,rev_growth_pct,rev_basis,pct_below_52w_high,nov13_nov20_pct,nov20_nov23_pct
+GE,GE Aerospace,Aerospace/defense,335.96,38.8,39.1,CY2026E,n/a,,15.9,Q3'26 y/y,-13.5,-6.7,3.8
+RTX,RTX,Aerospace/defense,200.16,32.5,30.8,CY2026E,31.5,3,11.1,Q3'26 y/y,-11.3,-3.9,2.4
+GEV,GE Vernova,Electrical equipment/grid,790.01,62.3,47.6,CY2026E core (our estimate),n/a,,26.8,Q3'26 y/y,-33.9,-12.9,8.2
+ETN,Eaton,Electrical equipment/grid,347.55,34.7,33.0,CY2026E,30.0,16,28.0,Q3'26 y/y,-27.1,-11.8,8.0
+CAT,Caterpillar,Machinery,590.66,23.2,22.0,CY2026E,16.1,44,17.3,Q3'26 y/y,-44.7,-15.0,7.2
+ROK,Rockwell Automation,Automation,407.93,32.5,32.5,FY2026 (Sep) actual,30.3,7,7.8,FY26 y/y,-17.4,-9.7,5.7
+EMR,Emerson,Automation,168.08,35.1,35.1,FY2026 (Sep) actual,32.8,7,5.4,FY26 y/y,-1.9,-9.3,4.9
+MU,Micron,Domestic semis (memory),720.26,9.7,9.7,FY2026 (Aug) actual,17.7,-45,256.4,FY26 y/y,-42.6,-23.6,19.0

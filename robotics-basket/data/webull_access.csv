@@ -1,0 +1,11 @@
+symbol,name,webull_status,exchange,limits,liquidity_note,tradable_per_webull_data
+FANUY,FANUC ADR,OC (tradable),PINL (OTC),"not fractionable, not marginable","~68k sh/day, bid/ask 17.44/17.46",Yes per instrument data; OTC trading permission may need to be enabled with the broker
+YASKY,Yaskawa ADR,OC (tradable),PINL (OTC),"not fractionable, not marginable","~6k sh/day (thin), bid/ask 46.04/46.12","Yes per instrument data; liquidity thin, use limit orders"
+FANUF,FANUC ordinary (OTC),NT (non-tradable),PINL,,,No
+SSNLF,Samsung ordinary (OTC),NT (non-tradable),PINL,,,No
+SSNGY,Samsung (OTC),NT (non-tradable),PINL,,,No
+ABBNY,ABB ADR,CO (liquidate only),PINL,,,No new buys
+KYCCF,Keyence ordinary,NT (non-tradable),PINL,,,No
+OMRNY,Omron ADR,OC (tradable),PINL,not fractionable,,Yes (not evaluated)
+Roborock 688169,Roborock (Shanghai STAR),Not found,n/a,,,No US ADR/OTC found; Webull MCP rejects CN/HK categories so unverifiable here
+IRBO,iShares robotics ETF,"Ticker retired (now ARTY, Aug 2024)",,,,"ARTY is OC but is an AI/tech fund, not robotics"

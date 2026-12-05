@@ -1,0 +1,16 @@
+ticker,index,expense_ratio_pct,expense_verified,holdings,holdings_date_source,includes_em,korea,taiwan,top10_pct_webull,top_names_webull
+VXUS,FTSE Global All Cap ex US,0.05,yes,8976,StockAnalysis via search (Trackinsight 8882 at 2026-09-30),yes,yes,yes,13.79,TSMC 4.02; Samsung 1.75; ASML 1.41; SK hynix 1.35
+VEA,FTSE Developed All Cap ex US,0.03,yes,~3853,Vanguard fact sheet 2025-12-31,no,yes,no,12.99,Samsung 2.38; ASML 1.92; SK hynix 1.84
+IXUS,MSCI ACWI ex USA IMI,0.07,yes,~4246,P&I 2026-07-17,yes,yes,yes,12.57,TSMC 4.12; Samsung 1.59; ASML 1.29
+SPDW,S&P Developed ex-US BMI,0.03,yes,~2417-2436,ETFdb / ETF Pro,no,yes,no,11.43,Samsung DR 1.94; ASML 1.61; SK hynix 1.53
+IEFA,MSCI EAFE IMI,0.07,yes,not found,,no,no,no,11.90,ASML 2.11; Roche 1.41
+SPEM,S&P Emerging BMI,0.07,yes,2724,State Street 2026-11-27,yes,yes,yes,24.98,TSMC 13.66; Tencent 2.38
+IEMG,MSCI EM IMI,0.09,yes,~2858,iShares UK page 2026-07-30,yes,yes,yes,30.90,TSMC 13.49; Samsung 5.18; SK hynix 3.79
+VWO,FTSE EM All Cap China A Inclusion,0.07,yes (0.06 on some pages),~6146,search snippet,yes,no (FTSE: developed),yes,28.74,TSMC 15.33; Tencent 2.70
+ACWX,MSCI ACWI ex USA,0.32,NO (memory),not found,,yes,yes,yes,14.49,TSMC 4.76; Samsung 1.83
+VGK,FTSE Developed Europe All Cap,0.06,NO (memory),not found,,no,no,no,19.57,ASML 3.91; Roche 2.21; Shell 2.03
+EWJ,MSCI Japan,0.50,NO (memory),not found,,no,no,no,29.65,MUFG 4.38; Toyota 4.13; Sony 3.30
+DXJ,WisdomTree Japan Hedged Equity,0.48,yes,not found,,no,no,no,n/a,Toyota 5.67; MUFG 4.05 (holdings call incl. cash lines)
+INDA,MSCI India,0.62,NO (memory),not found,,yes,no,no,36.58,HDFC Bank 7.10; ICICI 6.15; Reliance 5.78
+EWY,MSCI Korea 25/50,0.59,NO (memory),not found,,n/a,yes,no,57.24,Samsung 21.23; SK hynix 20.48
+EWT,MSCI Taiwan 25/50,0.59,NO (memory),not found,,n/a,no,yes,51.16,TSMC 24.07; MediaTek 6.72

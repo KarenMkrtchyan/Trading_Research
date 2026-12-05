@@ -1,0 +1,10 @@
+etf,expense_ratio,launch,aum,top5_holdings_pct,top10_weight_pct,nvda_weight_pct,notes
+BOTZ,0.68%,2016-09,2.79B (Webull),NVDA 6.17; ISRG 10.63; Keyence 8.72; Fanuc 8.53; ABB 7.58,57.4,6.17,Developed-market cap-weighted; ~half Japan/Europe names
+ROBO,0.95%,2013-10,1.73B (Webull),ISRG 2.43; PTC 2.07; EMR 1.83; Fanuc 1.83; ROK 1.80,18.4,<1.6 (not in top 10),Near equal-weight; automation industrial tilt; highest fee
+ROBT,0.65%,n/a,"~0.71B (Jun-26, secondary)",APPN 2.37; Ocado 2.22; Rainbow 2.13; SentinelOne 2.07; ISRG 2.07,20.1,<1.8 (not in top 10),"104 holdings; heavy software (Appian, SentinelOne, Cloudflare)"
+KOID,0.79%,n/a,"~0.25B (Jun-26, secondary)",Yushu 3.76; Rainbow 2.81; Keli 2.47; Tuopu 2.43; NXPI 2.42,25.7,<2.3,50 holdings; humanoid/physical AI; China A-shares
+BOTT,0.35%,n/a,"~0.065B (Sep-26, secondary)",not retrieved,n/a,n/a,"Small, young; holdings not verified"
+IBOT,0.47%,n/a,"~0.10B (Sep-26, secondary)",not retrieved,n/a,n/a,"VanEck; small, holdings not verified"
+HUMN,0.75%,n/a,n/a,not retrieved,n/a,n/a,Roundhill humanoid; holdings not verified
+ARKQ,0.75%,n/a,1.89B (Morningstar listing),not retrieved,n/a,n/a,Active; autonomy/space/robotics mix
+SOXX (existing),n/a,n/a,n/a,AMD 9.10; AVGO 8.51; NVDA 6.88; MU 6.81; INTC 6.47; TXN 5.45; ADI 4.82,61.7,6.88,TXN+ADI = 10.3% of SOXX

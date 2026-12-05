@@ -1,0 +1,10 @@
+ticker,name,price_dec1,expense_ratio_pct,expense_source,aum_usd_bn,holdings,top10_pct,top10_source,nov13_nov20_pct,nov20_nov23_pct,vs_voo_overlap,notes
+XLI,Industrial Select Sector SPDR,169.55,0.08,etfcentral (another page: 0.09),30.36,82,36.5,Webull holdings (Zacks older: 38.3),-7.4,3.9,"All holdings are S&P 500 members, so essentially a subset of VOO","GE 6.4%, RTX 5.1%, CAT 4.9%, GEV 3.7%; includes UNP/UBER/ADP (not manufacturing)"
+VIS,Vanguard Industrials,325.17,0.09,etfcentral (another page: 0.10),8.22,396,29.1,Webull holdings,-7.6,4.1,"Large-cap core is in VOO; mid/small caps are not","Least concentrated; broad industrials incl. transport and services"
+ITA,iShares U.S. Aerospace & Defense,72.06,0.37,etfcentral (another page: 0.39),11.69,49,77.3,Webull holdings,-7.5,3.5,"Most holdings in VOO","GE 21.4% + RTX 17.0% = 38%; pure A&D"
+PAVE,Global X U.S. Infrastructure Development,53.67,0.47,multiple search results,13.14,101,34.8,Webull holdings,-7.7,4.8,"Partial: large caps in VOO, mid caps not","Materials, rails, construction, equipment; EMR 3.7%, DE 3.6%"
+GRID,First Trust NASDAQ Clean Edge Smart Grid,160.06,UNVERIFIED,not found,UNVERIFIED,UNVERIFIED,57.4,Webull holdings,-9.3,6.1,"Partial","Holds ABB, Schneider, National Grid, E.ON, Prysmian: not US manufacturing; overlaps VXUS"
+MADE,iShares U.S. Manufacturing,33.84,0.40,BlackRock/etfdb,0.05,116,38,etfdb (Webull shows only partial list),-9.1,5.8,"Partial","Launched Jul 2024; only about $52M AUM: liquidity and closure risk"
+AIRR,First Trust RBA American Industrial Renaissance,95.35,0.69,etfdb/Seeking Alpha (TradingView 0.70),UNVERIFIED,52,33.4,Webull holdings (etfdb says ~40),-10.7,5.1,"Low (small and mid caps)","Concentrated small/mid-cap cyclicals; 0.69% fee"
+ROBO,ROBO Global Robotics & Automation,70.04,UNVERIFIED,not found,UNVERIFIED,UNVERIFIED,18.4,Webull holdings,-13.2,6.6,"Low","Global, includes Fanuc, Hexagon; not US-only"
+SHLD,Global X Defense Tech,60.86,UNVERIFIED,not found,UNVERIFIED,UNVERIFIED,UNVERIFIED,not pulled,-7.5,2.9,"Unknown","Not examined in detail"
