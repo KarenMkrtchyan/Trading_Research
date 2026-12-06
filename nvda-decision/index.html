@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVDA calls before the 10-Q: a decision dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+:root {
+  --bg: #f7f8f6; --surface: #ffffff; --ink: #121513; --ink-2: #4a514c; --ink-3: #7b827d;
+  --rule: #e2e5e1; --grid: #eceeeb;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #6d736f; --band: #dbe8f8; --band2: #b5d0f0;
+  --good: #0ca30c; --warn: #b77a00; --crit: #d03b3b;
+  --font-display: "Familjen Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #121413; --surface: #1a1c1b; --ink: #eef0ed; --ink-2: #bfc5c0; --ink-3: #8a918c;
+  --rule: #2c302d; --grid: #242826;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #a3aaa5; --band: #1d2a3a; --band2: #24476f;
+  --good: #0ca30c; --warn: #fab219; --crit: #e66767; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.08; font-weight: 700; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+a { color: var(--s1); }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.lede { color: var(--ink-2); font-size: 16px; }
+header, section { display: grid; gap: 12px; min-width: 0; }
+.sec-intro { color: var(--ink-2); }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.back { font-size: 13px; }
+
+.figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.fig { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; min-width: 0; align-content: start; }
+.fig .v { font-family: var(--font-data); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.fig .k { font-size: 13px; color: var(--ink-2); }
+.fig .s { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 760px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 18px 12px; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.panel-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; }
+.panel-title .sub { font-size: 12px; color: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .ln { display: inline-block; width: 14px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+.legend .ln.dash { border-top-style: dashed; }
+.chart-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; min-height: 30px; }
+.hint { font-size: 12px; color: var(--ink-3); }
+.zoom-out { font: 500 13px var(--font-body); color: var(--bg); background: var(--s1); border: 0; border-radius: 8px; padding: 5px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.zoom-out[hidden] { display: none; }
+.zoom-out .zl { font: 400 12px var(--font-data); opacity: 0.85; }
+.zoom-out:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chart { position: relative; width: 100%; min-width: 0; user-select: none; -webkit-user-select: none; cursor: crosshair; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--font-data); font-size: 11px; fill: var(--ink-3); }
+.chart text.lbl { fill: var(--ink-2); }
+.chart text.strong { fill: var(--ink); font-weight: 500; }
+.chart [data-tip] { cursor: help; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); padding: 8px 10px; font-size: 12px; min-width: 180px; max-width: 280px; z-index: 5; display: none; }
+.tip .d { color: var(--ink-3); font-family: var(--font-data); margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r b { font-family: var(--font-data); font-weight: 500; }
+.tip .t { color: var(--ink-2); margin-top: 4px; }
+details { font-size: 13px; color: var(--ink-2); }
+details summary { cursor: pointer; color: var(--ink-3); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); }
+td.n, th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.takeaway { border-left: 3px solid var(--s1); padding: 2px 0 2px 12px; color: var(--ink); }
+
+.calc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+.controls { display: grid; gap: 14px; align-content: start; }
+.ctl { display: grid; gap: 4px; }
+.ctl label, .ctl .lab { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+.ctl .hint { font-size: 12px; color: var(--ink-3); }
+select, input[type=number] { font: 500 14px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 9px; width: 100%; }
+input[type=range] { width: 100%; accent-color: var(--s1); }
+.rowv { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rowv output { font-family: var(--font-data); font-size: 14px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); max-width: 100%; }
+.seg button { font: 500 13px var(--font-body); color: var(--ink-2); background: transparent; border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .linkbtn:focus-visible, .btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.linkbtn { font: 500 12.5px var(--font-body); color: var(--s1); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.btn { font: 500 13px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 11px; cursor: pointer; }
+.out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.out > div { background: var(--surface); padding: 10px 12px; display: grid; gap: 1px; min-width: 0; }
+.out .v { font-family: var(--font-data); font-size: 19px; font-variant-numeric: tabular-nums; }
+.out .k { font-size: 12px; color: var(--ink-2); }
+.out .s { font-size: 11.5px; color: var(--ink-3); }
+@media (max-width: 560px) { .out { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.verdict { font-size: 14px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.good { color: var(--good); } .badge.warn { color: var(--warn); } .badge.crit { color: var(--crit); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+ul.pts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+ul.pts b { color: var(--ink); font-weight: 600; }
+.checks { display: grid; gap: 8px; }
+.checks label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; cursor: pointer; color: var(--ink-2); }
+.checks input { margin-top: 4px; accent-color: var(--s1); }
+.checks b { color: var(--ink); font-weight: 600; }
+#checkScore { font-size: 13px; color: var(--ink-3); }
+footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <a class="back" href="../">← Trading Research</a>
+  <div class="eyebrow">NVDA · decision dashboard · data as of Fri Dec 4 2026 close, after hours to 8 pm ET</div>
+  <h1>NVDA calls before the 10-Q: what you'd have to believe</h1>
+  <p class="lede">Earnings estimates keep rising and the stock trades at under 10× next year's expected earnings. But Nvidia's 10-Q is late, its internal controls have material weaknesses, and options are pricing a big move this week. This page lays out the numbers, prices the paths with math, and simulates any call against your own view. It doesn't make the call for you.</p>
+  <p class="hint">Every chart is interactive: hover for details (including events), drag across a chart to zoom, and double-click or use Zoom out to go back.</p>
+  <noscript><p class="takeaway">JavaScript is off, so you're seeing a static snapshot. Open the live page in a browser for hover, zoom, the calculator and the simulation.</p></noscript>
+</header>
+
+<div class="figs">
+  <div class="fig"><span class="k">After hours, Fri</span><span class="v">$133.60</span><span class="s">−3.8% vs $138.81 close (−7.8% day)</span></div>
+  <div class="fig"><span class="k">Expected move by Fri Dec 11</span><span class="v">±9%</span><span class="s">about $121–146; Dec 11 $135 straddle ≈ $12.40</span></div>
+  <div class="fig"><span class="k">10-Q deadline</span><span class="v">Wed Dec 9</span><span class="s">implied filing-day move ≈ ±8.7% (1σ)</span></div>
+  <div class="fig"><span class="k">Price / next-12-month EPS</span><span class="v">9.6×</span><span class="s">32.7× in Jun 2025 (S&amp;P Capital IQ consensus)</span></div>
+</div>
+
+<section>
+  <h2>1. How we got here</h2>
+  <p class="sec-intro">From the October high to the Nov 20 low NVDA fell 48%. It bounced on Huang's reinstatement, then gave most of it back. Hover the numbered markers for each event; drag across November to pull the cluster apart.</p>
+  <div class="card">
+    <div class="panel-title"><h3>NVDA daily close, Jun–Dec 2026</h3><span class="sub">Webull daily bars, dividend-adjusted</span></div>
+    <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span>Daily close</span><span><span class="sw" style="background:var(--surface);border:2px solid var(--s1)"></span>Fri after hours $133.60</span><span><span class="ln dash" style="border-color:var(--ref)"></span>Nov 20 intraday low $124.30</span><span><span class="sw" style="background:var(--surface);border:1px solid var(--ink-3);border-radius:50%"></span>Event (hover)</span></div>
+    <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="price"><svg viewBox="0 0 991 350" height="350" role="img" aria-label="NVDA daily close with events"><defs><clipPath id="c0clip"><rect x="50" y="0" width="837" height="350"></rect></clipPath></defs><g><line x1="53.172858225928735" x2="53.172858225928735" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="53.172858225928735" y="342" text-anchor="middle">Jun</text><line x1="180.08718726307808" x2="180.08718726307808" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="180.08718726307808" y="342" text-anchor="middle">Jul</text><line x1="319.69294920394236" x2="319.69294920394236" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="319.69294920394236" y="342" text-anchor="middle">Aug</text><line x1="452.9529946929492" x2="452.9529946929492" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="452.9529946929492" y="342" text-anchor="middle">Sep</text><line x1="586.213040181956" x2="586.213040181956" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="586.213040181956" y="342" text-anchor="middle">Oct</text><line x1="725.8188021228203" x2="725.8188021228203" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="725.8188021228203" y="342" text-anchor="middle">Nov</text><line x1="852.7331311599696" x2="852.7331311599696" y1="34" y2="324" style="stroke: var(--grid);"></line><text x="852.7331311599696" y="342" text-anchor="middle">Dec</text><line x1="50" x2="887" y1="302.00230390645646" y2="302.00230390645646" style="stroke: var(--grid);"></line><text x="42" y="306.00230390645646" text-anchor="end">$125</text><line x1="50" x2="887" y1="252.111856447635" y2="252.111856447635" style="stroke: var(--grid);"></line><text x="42" y="256.111856447635" text-anchor="end">$150</text><line x1="50" x2="887" y1="202.22140898881355" y2="202.22140898881355" style="stroke: var(--grid);"></line><text x="42" y="206.22140898881355" text-anchor="end">$175</text><line x1="50" x2="887" y1="152.33096152999212" y2="152.33096152999212" style="stroke: var(--grid);"></line><text x="42" y="156.33096152999212" text-anchor="end">$200</text><line x1="50" x2="887" y1="102.44051407117067" y2="102.44051407117067" style="stroke: var(--grid);"></line><text x="42" y="106.44051407117067" text-anchor="end">$225</text><line x1="50" x2="887" y1="52.55006661234923" y2="52.55006661234923" style="stroke: var(--grid);"></line><text x="42" y="56.55006661234923" text-anchor="end">$250</text></g><rect x="50" y="34" width="837" height="290" fill="transparent"></rect><g clip-path="url(#c0clip)"><line x1="50" x2="887" y1="303.39923643530346" y2="303.39923643530346" stroke-dasharray="4 4" style="stroke: var(--ref);"></line><path d="M53.2 108.5 L59.5 124.6 L65.9 116.3 L72.2 143.3 L78.6 136.2 L84.9 137.1 L91.2 152.6 L97.6 143.7 L103.9 143.1 L110.3 128.6 L116.6 138.7 L123.0 144.1 L129.3 132.1 L135.7 136.2 L142.0 153.3 L148.4 155.4 L154.7 161.9 L161.1 168.3 L167.4 163.4 L173.7 153.2 L180.1 158.2 L186.4 163.7 L192.8 162.3 L199.1 159.5 L205.5 145.2 L211.8 147.9 L218.2 131.6 L224.5 146.4 L230.9 129.9 L237.2 128.5 L243.5 138.7 L249.9 147.8 L256.2 146.9 L262.6 138.9 L268.9 129.4 L275.3 136.0 L281.6 139.8 L288.0 160.4 L294.3 159.4 L300.7 173.3 L307.0 163.3 L313.3 151.9 L319.7 140.2 L326.0 129.6 L332.4 115.2 L338.7 115.6 L345.1 105.7 L351.4 118.5 L357.8 118.6 L364.1 105.5 L370.5 103.1 L376.8 103.3 L383.2 103.6 L389.5 114.1 L395.8 118.5 L402.2 119.9 L408.5 124.1 L414.9 136.5 L421.2 127.4 L427.6 134.2 L433.9 97.7 L440.3 118.5 L446.6 112.1 L453.0 118.7 L459.3 104.8 L465.6 96.8 L472.0 93.0 L478.3 102.2 L484.7 106.3 L491.0 116.4 L497.4 116.5 L503.7 131.1 L510.1 128.7 L516.4 125.3 L522.8 114.4 L529.1 108.6 L535.4 98.4 L541.8 95.5 L548.1 102.1 L554.5 104.0 L560.8 103.0 L567.2 95.5 L573.5 98.7 L579.9 96.4 L586.2 91.5 L592.6 85.3 L598.9 75.5 L605.3 74.8 L611.6 78.3 L617.9 92.2 L624.3 94.6 L630.6 100.5 L637.0 96.1 L643.3 110.5 L649.7 118.6 L656.0 124.8 L662.4 118.9 L668.7 120.2 L675.1 109.2 L681.4 128.6 L687.7 131.1 L694.1 121.1 L700.4 117.2 L706.8 122.3 L713.1 125.7 L719.5 143.7 L725.8 148.9 L732.2 139.6 L738.5 152.7 L744.9 189.6 L751.2 179.6 L757.5 195.5 L763.9 215.0 L770.2 205.3 L776.6 220.3 L782.9 227.0 L789.3 240.4 L795.6 241.7 L802.0 250.7 L808.3 260.6 L814.7 301.3 L821.0 222.6 L827.4 241.9 L833.7 254.0 L840.0 251.6 L846.4 247.5 L852.7 239.3 L859.1 248.7 L865.4 251.0 L871.8 274.4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--s1);"></path><line x1="871.7702805155421" y1="274.4428207302035" x2="880.6542835481425" y2="284.8399899806219" stroke-width="1.5" stroke-dasharray="2 3" style="stroke: var(--s1);"></line><circle cx="880.6542835481425" cy="284.8399899806219" r="5" stroke-width="2" data-tip="1" style="fill: var(--surface); stroke: var(--s1);"></circle><g data-tip="3"><line x1="605.2501895375284" x2="605.2501895375284" y1="74.78125000000003" y2="58.78125000000003" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="605.2501895375284" cy="74.78125000000003" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="605.2501895375284" cy="50.78125000000003" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="605.2501895375284" y="54.28125000000003" text-anchor="middle" class="strong" style="font-size:10px">1</text><rect x="593.2501895375284" y="38.78125000000003" width="24" height="48" fill="transparent"></rect></g><g data-tip="4"><line x1="757.5473843821077" x2="757.5473843821077" y1="195.47622049238092" y2="211.47622049238092" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="757.5473843821077" cy="195.47622049238092" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="757.5473843821077" cy="219.47622049238092" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="757.5473843821077" y="222.97622049238092" text-anchor="middle" class="strong" style="font-size:10px">2</text><rect x="745.5473843821077" y="183.47622049238092" width="24" height="48" fill="transparent"></rect></g><g data-tip="5"><line x1="776.58453373768" x2="776.58453373768" y1="220.34161950585752" y2="204.34161950585752" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="776.58453373768" cy="220.34161950585752" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="776.58453373768" cy="196.34161950585752" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="776.58453373768" y="199.84161950585752" text-anchor="middle" class="strong" style="font-size:10px">3</text><rect x="764.58453373768" y="184.34161950585752" width="24" height="48" fill="transparent"></rect></g><g data-tip="6"><line x1="795.6216830932524" x2="795.6216830932524" y1="241.7146871972166" y2="257.71468719721656" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="795.6216830932524" cy="241.7146871972166" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="795.6216830932524" cy="265.71468719721656" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="795.6216830932524" y="269.21468719721656" text-anchor="middle" class="strong" style="font-size:10px">4</text><rect x="783.6216830932524" y="229.7146871972166" width="24" height="47.99999999999997" fill="transparent"></rect></g><g data-tip="7"><line x1="814.6588324488249" x2="814.6588324488249" y1="301.34375" y2="285.34375" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="814.6588324488249" cy="301.34375" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="814.6588324488249" cy="277.34375" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="814.6588324488249" y="280.84375" text-anchor="middle" class="strong" style="font-size:10px">5</text><rect x="802.6588324488249" y="265.34375" width="24" height="48" fill="transparent"></rect></g><g data-tip="8"><line x1="821.0045489006823" x2="821.0045489006823" y1="222.59666773099627" y2="238.59666773099627" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="821.0045489006823" cy="222.59666773099627" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="821.0045489006823" cy="246.59666773099627" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="821.0045489006823" y="250.09666773099627" text-anchor="middle" class="strong" style="font-size:10px">6</text><rect x="809.0045489006823" y="210.59666773099627" width="24" height="48" fill="transparent"></rect></g><g data-tip="9"><line x1="865.4245640636846" x2="865.4245640636846" y1="250.9743542455739" y2="234.9743542455739" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="865.4245640636846" cy="250.9743542455739" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="865.4245640636846" cy="226.9743542455739" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="865.4245640636846" y="230.4743542455739" text-anchor="middle" class="strong" style="font-size:10px">7</text><rect x="853.4245640636846" y="214.9743542455739" width="24" height="48" fill="transparent"></rect></g><g data-tip="10"><line x1="871.7702805155421" x2="871.7702805155421" y1="274.4428207302035" y2="290.4428207302035" stroke-width="1" style="stroke: var(--ink-3);"></line><circle cx="871.7702805155421" cy="274.4428207302035" r="4" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><circle cx="871.7702805155421" cy="298.4428207302035" r="8.5" style="fill: var(--surface); stroke: var(--ink-3);"></circle><text x="871.7702805155421" y="301.9428207302035" text-anchor="middle" class="strong" style="font-size:10px">8</text><rect x="859.7702805155421" y="262.4428207302035" width="24" height="48" fill="transparent"></rect></g></g><g><text x="893" y="307.39923643530346" data-tip="0">$124.30 low</text><text x="889.6542835481425" y="288.8399899806219" class="strong" data-tip="2">AH $133.60</text><text x="877.7702805155421" y="265.4428207302035" class="lbl">$138.81</text></g><line y1="34" y2="324" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="34" height="290" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+    <details><summary>Event table</summary><table id="evTable"><thead><tr><th>#</th><th>Date</th><th class="n">Close</th><th class="n">Day</th><th>Event</th></tr></thead><tbody><tr><td>1</td><td>Oct 6</td><td class="n">$238.86</td><td class="n">+0.1%</td><td><b>52-week high.</b> Intraday high $242.98.</td></tr><tr><td>2</td><td>Nov 9</td><td class="n">$178.38</td><td class="n">−4.3%</td><td><b>Board probe.</b> Nov 8 (weekend): board opens an independent investigation of Huang's relationship with an ex-Megaspeed executive.</td></tr><tr><td>3</td><td>Nov 12</td><td class="n">$165.92</td><td class="n">−4.3%</td><td><b>Huang resigns.</b> Huang steps down as CEO after reports the board was preparing to remove him.</td></tr><tr><td>4</td><td>Nov 17</td><td class="n">$155.21</td><td class="n">−0.4%</td><td><b>Q3 beat.</b> Q3 FY27 EPS $2.70 vs $2.46 consensus; FY28 revenue guidance raised.</td></tr><tr><td>5</td><td>Nov 20</td><td class="n">$125.33</td><td class="n">−14.0%</td><td><b>Low $124.30.</b> Worst close of the year; intraday low $124.30.</td></tr><tr><td>6</td><td>Nov 23</td><td class="n">$164.79</td><td class="n">+31.5%</td><td><b>Reinstated.</b> Board reinstates Huang as CEO and director.</td></tr><tr><td>7</td><td>Dec 3</td><td class="n">$150.57</td><td class="n">−0.8%</td><td><b>Hearings.</b> Dec 1–2 closed-door House interviews; Dec 3 public Senate Banking hearing.</td></tr><tr><td>8</td><td>Dec 4</td><td class="n">$138.81</td><td class="n">−7.8%</td><td><b>Late 10-Q.</b> NT 10-Q: material weaknesses in internal control, export-control and disclosure reviews. 10-Q due by Dec 9.</td></tr></tbody></table></details>
+  </div>
+</section>
+
+<section>
+  <h2>2. Monday open: three paths, priced</h2>
+  <p class="sec-intro">Each path's probability comes from a lognormal one-day move centered on Friday's after-hours price, not from a guess. Switch the volatility to see how much the answer depends on it. Hover anywhere on the price axis for the chance of opening below or above that price.</p>
+  <div class="card">
+    <div class="panel-title"><h3>Where the open could land</h3>
+      <div class="seg" id="scenVolSeg" role="group" aria-label="Volatility for the one-day move"><button type="button" data-v="0.79" aria-pressed="true">Options IV 79%</button><button type="button" data-v="1.27" aria-pressed="false">20-day realized 127%</button><button type="button" data-v="0.50" aria-pressed="false">1-year realized 50%</button></div></div>
+    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>±1σ / ±2σ one-day range</span><span><span class="sw" style="background:var(--s2)"></span>A. Keeps falling</span><span><span class="sw" style="background:var(--ref)"></span>B. Waits for the 10-Q</span><span><span class="sw" style="background:var(--s1)"></span>C. Relief bounce</span></div>
+    <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="scen"><svg viewBox="0 0 991 240" height="240" role="img" aria-label="Monday open scenarios with probabilities"><defs><clipPath id="c1clip"><rect x="150" y="0" width="785" height="240"></rect></clipPath></defs><g><line x1="179.07407407407408" x2="179.07407407407408" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="179.07407407407408" y="232" text-anchor="middle">$110</text><line x1="251.75925925925924" x2="251.75925925925924" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="251.75925925925924" y="232" text-anchor="middle">$115</text><line x1="324.44444444444446" x2="324.44444444444446" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="324.44444444444446" y="232" text-anchor="middle">$120</text><line x1="397.1296296296297" x2="397.1296296296297" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="397.1296296296297" y="232" text-anchor="middle">$125</text><line x1="469.8148148148148" x2="469.8148148148148" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="469.8148148148148" y="232" text-anchor="middle">$130</text><line x1="542.5" x2="542.5" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="542.5" y="232" text-anchor="middle">$135</text><line x1="615.1851851851852" x2="615.1851851851852" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="615.1851851851852" y="232" text-anchor="middle">$140</text><line x1="687.8703703703704" x2="687.8703703703704" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="687.8703703703704" y="232" text-anchor="middle">$145</text><line x1="760.5555555555555" x2="760.5555555555555" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="760.5555555555555" y="232" text-anchor="middle">$150</text><line x1="833.2407407407408" x2="833.2407407407408" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="833.2407407407408" y="232" text-anchor="middle">$155</text><line x1="905.9259259259259" x2="905.9259259259259" y1="34" y2="214" style="stroke: var(--grid);"></line><text x="905.9259259259259" y="232" text-anchor="middle">$160</text></g><rect x="150" y="34" width="785" height="180" fill="transparent"></rect><g clip-path="url(#c1clip)"><rect x="335.97755831542065" y="40" width="386.7659136994895" height="18" rx="4" data-tip="0" style="fill: var(--band);"></rect><text x="331.97755831542065" y="53" text-anchor="end">$120.8</text><text x="726.7434720149101" y="53">$147.4</text><rect x="425.5752867154941" y="70" width="193.14373882002513" height="18" rx="4" data-tip="1" style="fill: var(--band);"></rect><text x="421.5752867154941" y="83" text-anchor="end">$127.0</text><text x="622.7190255355192" y="83">$140.2</text><rect x="341.8888888888889" y="100" width="360.5185185185185" height="18" rx="4" data-tip="2" style="fill: var(--band);"></rect><text x="337.8888888888889" y="113" text-anchor="end">$121.2</text><text x="706.4074074074074" y="113">$146.0</text><rect x="397.1296296296297" y="132" width="87.22222222222217" height="14" rx="4" data-tip="3" style="fill: var(--s2);"></rect><text x="393.1296296296297" y="143" text-anchor="end">$125</text><text x="488.35185185185185" y="143">$131</text><rect x="484.35185185185185" y="162" width="87.22222222222229" height="14" rx="4" data-tip="4" style="fill: var(--ref);"></rect><text x="480.35185185185185" y="173" text-anchor="end">$131</text><text x="575.5740740740741" y="173">$137</text><rect x="571.5740740740741" y="192" width="87.22222222222217" height="14" rx="4" data-tip="5" style="fill: var(--s1);"></rect><text x="567.5740740740741" y="203" text-anchor="end">$137</text><text x="662.7962962962963" y="203">$143</text><line x1="522.148148148148" x2="522.148148148148" y1="26" y2="214" stroke-width="1.5" stroke-dasharray="" style="stroke: var(--ink);"></line><line x1="597.8861111111112" x2="597.8861111111112" y1="26" y2="214" stroke-width="1" stroke-dasharray="4 4" style="stroke: var(--ref);"></line><line x1="386.9537037037037" x2="386.9537037037037" y1="26" y2="214" stroke-width="1" stroke-dasharray="4 4" style="stroke: var(--ref);"></line></g><g><text x="140" y="53" text-anchor="end" class="lbl">±2σ one day</text><text x="140" y="83" text-anchor="end" class="lbl">±1σ one day</text><text x="140" y="113" text-anchor="end" class="lbl">Move by Dec 11</text><text x="140" y="143" text-anchor="end" class="lbl">A. Keeps falling</text><text x="943" y="143" class="strong">26%</text><text x="140" y="173" text-anchor="end" class="lbl">B. Waits for 10-Q</text><text x="943" y="173" class="strong">35%</text><text x="140" y="203" text-anchor="end" class="lbl">C. Relief bounce</text><text x="943" y="203" class="strong">22%</text><text x="522.148148148148" y="20" text-anchor="middle" class="strong" data-tip="6">AH $133.60</text><text x="597.8861111111112" y="20" text-anchor="middle" class="lbl" data-tip="7">Fri close</text><text x="386.9537037037037" y="20" text-anchor="middle" class="lbl" data-tip="8">Nov 20 low</text></g><line y1="34" y2="214" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="34" height="180" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+    <p class="hint" id="scenNote">At 79% vol a typical day is ±5.0%. Chance the open is below $125: 9%; above $143: 8%; inside the three paths: 82%.</p>
+    <details><summary>Scenario table</summary>
+      <table><thead><tr><th>Path</th><th class="n">Open range</th><th class="n">Probability</th><th>What would drive it</th><th>What to watch</th></tr></thead><tbody id="scenTable"><tr><td>A. Keeps falling</td><td class="n">$125–131</td><td class="n">26%</td><td>Bad weekend headlines (investigation leaks, a Lutnick subpoena, export bill in the defense bill); semis keep selling</td><td>Does the $124.30 Nov 20 low hold?</td></tr><tr><td>B. Waits for 10-Q</td><td class="n">$131–137</td><td class="n">35%</td><td>No news; holders sit tight until the filing</td><td>Volume vs Friday's 346M shares; IV stays near 75–80%</td></tr><tr><td>C. Relief bounce</td><td class="n">$137–143</td><td class="n">22%</td><td>Semis rebound, bargain hunters, or Nvidia says the 10-Q is on track</td><td>Does it get back to the $138.81 close? Does SMH confirm?</td></tr><tr><td>Below all paths</td><td class="n">&lt; $125</td><td class="n">9%</td><td colspan="2">Retest or break of the Nov 20 low</td></tr><tr><td>Above all paths</td><td class="n">&gt; $143</td><td class="n">8%</td><td colspan="2">Needs weekend news</td></tr></tbody></table></details>
+  </div>
+  <p class="takeaway"><b>Friday wasn't only about Nvidia.</b> The semiconductor ETF (SMH) fell 6.0% and QQQ 2.6%, and both slipped further after hours (−1.9% and −1.0%). Most of NVDA's drop moved with the sector. What drove the sector selloff hasn't been checked yet.</p>
+</section>
+
+<section>
+  <h2>3. Is volatility cheap or expensive?</h2>
+  <p class="sec-intro">A call is partly a bet on volatility. Implied vol (what you pay) is highest this week because of the 10-Q. Realized vol (what the stock actually did) has been far higher over the last month and close to implied over a year. Hover a dot for its typical daily and weekly move.</p>
+  <div class="card">
+    <div class="panel-title"><h3>Implied vs realized volatility, annualized</h3><span class="sub">Implied: Webull ATM IV by expiry · Realized: Webull daily closes</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--s1);border-radius:50%"></span>Implied (what options cost)</span><span><span class="sw" style="background:var(--s2);border-radius:50%"></span>Realized (what the stock did)</span></div>
+    <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="vol"><svg viewBox="0 0 991 322" height="322" role="img" aria-label="Implied vs realized volatility"><defs><clipPath id="c2clip"><rect x="150" y="0" width="795" height="322"></rect></clipPath></defs><g><line x1="150" x2="150" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="150" y="314" text-anchor="middle">0%</text><line x1="254.60526315789474" x2="254.60526315789474" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="254.60526315789474" y="314" text-anchor="middle">25%</text><line x1="359.2105263157895" x2="359.2105263157895" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="359.2105263157895" y="314" text-anchor="middle">50%</text><line x1="463.8157894736842" x2="463.8157894736842" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="463.8157894736842" y="314" text-anchor="middle">75%</text><line x1="568.421052631579" x2="568.421052631579" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="568.421052631579" y="314" text-anchor="middle">100%</text><line x1="673.0263157894738" x2="673.0263157894738" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="673.0263157894738" y="314" text-anchor="middle">125%</text><line x1="777.6315789473684" x2="777.6315789473684" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="777.6315789473684" y="314" text-anchor="middle">150%</text><line x1="882.2368421052632" x2="882.2368421052632" y1="8" y2="296" style="stroke: var(--grid);"></line><text x="882.2368421052632" y="314" text-anchor="middle">175%</text></g><rect x="150" y="8" width="795" height="288" fill="transparent"></rect><g clip-path="url(#c2clip)"><line x1="150" x2="480.5526315789474" y1="44" y2="44" stroke-width="2" opacity="0.35" style="stroke: var(--s1);"></line><g data-tip="0"><circle cx="480.5526315789474" cy="44" r="6" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><text x="490.5526315789474" y="48" class="strong">79%</text><rect x="470.5526315789474" y="33" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="451.2631578947369" y1="68" y2="68" stroke-width="2" opacity="0.35" style="stroke: var(--s1);"></line><g data-tip="1"><circle cx="451.2631578947369" cy="68" r="6" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><text x="461.2631578947369" y="72" class="strong">72%</text><rect x="441.2631578947369" y="57" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="392.6842105263158" y1="92" y2="92" stroke-width="2" opacity="0.35" style="stroke: var(--s1);"></line><g data-tip="2"><circle cx="392.6842105263158" cy="92" r="6" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><text x="402.6842105263158" y="96" class="strong">58%</text><rect x="382.6842105263158" y="81" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="359.2105263157895" y1="116" y2="116" stroke-width="2" opacity="0.35" style="stroke: var(--s1);"></line><g data-tip="3"><circle cx="359.2105263157895" cy="116" r="6" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><text x="369.2105263157895" y="120" class="strong">50%</text><rect x="349.2105263157895" y="105" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="346.6578947368421" y1="140" y2="140" stroke-width="2" opacity="0.35" style="stroke: var(--s1);"></line><g data-tip="4"><circle cx="346.6578947368421" cy="140" r="6" stroke-width="2" style="fill: var(--s1); stroke: var(--surface);"></circle><text x="356.6578947368421" y="144" class="strong">47%</text><rect x="336.6578947368421" y="129" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="890.6052631578948" y1="188" y2="188" stroke-width="2" opacity="0.35" style="stroke: var(--s2);"></line><g data-tip="5"><circle cx="890.6052631578948" cy="188" r="6" stroke-width="2" style="fill: var(--s2); stroke: var(--surface);"></circle><text x="900.6052631578948" y="192" class="strong">177%</text><rect x="880.6052631578948" y="177" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="681.3947368421053" y1="212" y2="212" stroke-width="2" opacity="0.35" style="stroke: var(--s2);"></line><g data-tip="6"><circle cx="681.3947368421053" cy="212" r="6" stroke-width="2" style="fill: var(--s2); stroke: var(--surface);"></circle><text x="691.3947368421053" y="216" class="strong">127%</text><rect x="671.3947368421053" y="201" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="480.5526315789474" y1="236" y2="236" stroke-width="2" opacity="0.35" style="stroke: var(--s2);"></line><g data-tip="7"><circle cx="480.5526315789474" cy="236" r="6" stroke-width="2" style="fill: var(--s2); stroke: var(--surface);"></circle><text x="490.5526315789474" y="240" class="strong">79%</text><rect x="470.5526315789474" y="225" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="413.60526315789474" y1="260" y2="260" stroke-width="2" opacity="0.35" style="stroke: var(--s2);"></line><g data-tip="8"><circle cx="413.60526315789474" cy="260" r="6" stroke-width="2" style="fill: var(--s2); stroke: var(--surface);"></circle><text x="423.60526315789474" y="264" class="strong">63%</text><rect x="403.60526315789474" y="249" width="50" height="22" fill="transparent"></rect></g><line x1="150" x2="359.2105263157895" y1="284" y2="284" stroke-width="2" opacity="0.35" style="stroke: var(--s2);"></line><g data-tip="9"><circle cx="359.2105263157895" cy="284" r="6" stroke-width="2" style="fill: var(--s2); stroke: var(--surface);"></circle><text x="369.2105263157895" y="288" class="strong">50%</text><rect x="349.2105263157895" y="273" width="50" height="22" fill="transparent"></rect></g></g><g><text x="0" y="24" class="strong" style="font-family:var(--font-body);font-size:12px">Implied, by expiry</text><text x="140" y="48" text-anchor="end" class="lbl">Dec 11 (this week)</text><text x="140" y="72" text-anchor="end" class="lbl">Dec 18</text><text x="140" y="96" text-anchor="end" class="lbl">Jan 15 2027</text><text x="140" y="120" text-anchor="end" class="lbl">Jun 17 2027</text><text x="140" y="144" text-anchor="end" class="lbl">Dec 17 2027</text><text x="0" y="168" class="strong" style="font-family:var(--font-body);font-size:12px">Realized, by window</text><text x="140" y="192" text-anchor="end" class="lbl">Last 10 days</text><text x="140" y="216" text-anchor="end" class="lbl">Last 20 days</text><text x="140" y="240" text-anchor="end" class="lbl">Last 60 days</text><text x="140" y="264" text-anchor="end" class="lbl">Last 120 days</text><text x="140" y="288" text-anchor="end" class="lbl">Last year</text></g><line y1="8" y2="296" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="8" height="288" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+    <details><summary>Volatility table, and how the 10-Q move is backed out</summary>
+      <table id="volTable"><thead><tr><th>Measure</th><th class="n">Annualized vol</th><th class="n">Typical day</th></tr></thead><tbody><tr><td>Implied: Dec 11 (this week)</td><td class="n">79%</td><td class="n">±5.0%</td></tr><tr><td>Implied: Dec 18</td><td class="n">72%</td><td class="n">±4.5%</td></tr><tr><td>Implied: Jan 15 2027</td><td class="n">58%</td><td class="n">±3.7%</td></tr><tr><td>Implied: Jun 17 2027</td><td class="n">50%</td><td class="n">±3.1%</td></tr><tr><td>Implied: Dec 17 2027</td><td class="n">47%</td><td class="n">±3.0%</td></tr><tr><td>Realized: Last 10 days</td><td class="n">177%</td><td class="n">±11.1%</td></tr><tr><td>Realized: Last 20 days</td><td class="n">127%</td><td class="n">±8.0%</td></tr><tr><td>Realized: Last 60 days</td><td class="n">79%</td><td class="n">±5.0%</td></tr><tr><td>Realized: Last 120 days</td><td class="n">63%</td><td class="n">±4.0%</td></tr><tr><td>Realized: Last year</td><td class="n">50%</td><td class="n">±3.1%</td></tr></tbody></table>
+      <p style="margin-top:8px">Implied 10-Q move: the Dec 11 options carry 78.75% vol over 5 trading days, total variance 0.7875² × 5/252 = 0.0123. If the 4 ordinary days run at a 55% baseline (0.55² × 4/252 = 0.0048), the filing day holds the remaining 0.0075, a one-day σ of √0.0075 ≈ 8.7%. The simulation in section 5 uses that as its default jump.</p></details>
+  </div>
+  <p class="takeaway">If the next few weeks look like the last 20 days (127%), calls at 58–79% are cheap. If things calm down after the 10-Q, as January's 58% IV implies, a short-dated call loses its event premium quickly, even if the stock goes nowhere.</p>
+</section>
+
+<section>
+  <h2>4. Test a call against your view (closed form)</h2>
+  <p class="sec-intro">Pick a contract, then set where you think NVDA will be at expiry and how volatile it'll be. The grey curve is the market's own distribution (option IV, drift = risk-free rate). The blue curve is yours. Hover the chart for the P/L and odds at any price.</p>
+  <div class="card">
+    <div class="calc">
+      <div class="controls">
+        <div class="ctl"><label for="contract">Contract</label><select id="contract"><option value="D11-135">Dec 11 2026 $135 call</option><option value="D11-140">Dec 11 2026 $140 call</option><option value="D18-135">Dec 18 2026 $135 call</option><option value="J15-140" selected="">Jan 15 2027 $140 call</option><option value="J15-150">Jan 15 2027 $150 call</option><option value="J15-160">Jan 15 2027 $160 call</option><option value="U17-160">Jun 17 2027 $160 call</option><option value="U17-180">Jun 17 2027 $180 call</option><option value="Z17-160">Dec 17 2027 $160 call</option><option value="Z17-200">Dec 17 2027 $200 call</option></select><span class="hint" id="cInfo">Fri ask $10.70 · IV 58% · 39 days from Monday</span></div>
+        <div class="ctl"><span class="lab">NVDA price when you buy</span>
+          <div class="seg" id="spotSeg"><button type="button" data-v="133.60" aria-pressed="true">After hours $133.60</button><button type="button" data-v="138.81" aria-pressed="false">Fri close $138.81</button></div>
+          <input type="number" id="spot" step="0.01" min="50" max="400" value="133.60" aria-label="NVDA price when you buy">
+          <span class="hint">The premium is re-estimated at this price, at Monday's open.</span></div>
+        <div class="ctl"><div class="rowv"><label for="target">Your expected NVDA price at expiry</label><output id="targetOut">$134.00 (+0%)</output></div>
+          <input type="range" id="target" min="53" max="240" step="0.5" value="134">
+          <button type="button" class="linkbtn" id="resetTarget">Reset to market forward</button></div>
+        <div class="ctl"><div class="rowv"><label for="myVol">Your volatility</label><output id="myVolOut">58%</output></div>
+          <input type="range" id="myVol" min="20" max="180" step="1" value="58">
+          <button type="button" class="linkbtn" id="resetVol">Reset to contract IV</button></div>
+        <div class="ctl"><label for="qty">Contracts</label><input type="number" id="qty" min="1" max="100" step="1" value="1"></div>
+      </div>
+      <div style="display:grid; gap:10px; min-width:0; align-content:start">
+        <div class="out">
+          <div><span class="k">Est. cost at open</span><span class="v" id="oCost">$778</span><span class="s" id="oPrem">$7.78/share × 100 × 1</span></div>
+          <div><span class="k">Breakeven at expiry</span><span class="v" id="oBE">$147.78</span><span class="s" id="oBEpct">+10.6% from $133.60</span></div>
+          <div><span class="k">Max loss</span><span class="v" id="oMax">−$778</span><span class="s">if NVDA ends below the strike</span></div>
+          <div><span class="k">Chance of profit, market</span><span class="v" id="oPm">27%</span><span class="s">option IV, risk-free drift</span></div>
+          <div><span class="k">Chance of profit, your view</span><span class="v" id="oPy">27%</span><span class="s" id="oPyS">mean $134, vol 58%</span></div>
+          <div><span class="k">Expected P/L, your view</span><span class="v" id="oEV">−$12</span><span class="s" id="oEVs">-2% of cost, undiscounted</span></div>
+        </div>
+        <p class="verdict" id="verdict"><span class="badge warn">≈ About break-even</span> At 58% vol you need NVDA to average about <b class="num">$134.27</b> at expiry (+5% a year from $133.60) just to break even on average. The market prices it at $134.14 (+3.75% a year).</p>
+        <div class="legend"><span><span class="ln dash" style="border-color:var(--ref)"></span>Market distribution</span><span><span class="ln" style="border-color:var(--s1)"></span>Your distribution</span><span><span class="sw" style="background:var(--s1);opacity:.25"></span>Your profit zone</span></div>
+        <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="dist"><svg viewBox="0 0 671 260" height="260" role="img" aria-label="Price distribution at expiry"><defs><clipPath id="c3clip"><rect x="14" y="0" width="643" height="260"></rect></clipPath></defs><g><line x1="120.65466869928927" x2="120.65466869928927" y1="40" y2="234" style="stroke: var(--grid);"></line><text x="120.65466869928927" y="252" text-anchor="middle">$100</text><line x1="234.908918730648" x2="234.908918730648" y1="40" y2="234" style="stroke: var(--grid);"></line><text x="234.908918730648" y="252" text-anchor="middle">$150</text><line x1="349.1631687620067" x2="349.1631687620067" y1="40" y2="234" style="stroke: var(--grid);"></line><text x="349.1631687620067" y="252" text-anchor="middle">$200</text><line x1="463.4174187933654" x2="463.4174187933654" y1="40" y2="234" style="stroke: var(--grid);"></line><text x="463.4174187933654" y="252" text-anchor="middle">$250</text><line x1="577.6716688247242" x2="577.6716688247242" y1="40" y2="234" style="stroke: var(--grid);"></line><text x="577.6716688247242" y="252" text-anchor="middle">$300</text><line x1="14" x2="657" y1="234" y2="234" style="stroke: var(--grid);"></line><line x1="14" x2="657" y1="179.6447649060539" y2="179.6447649060539" style="stroke: var(--grid);"></line><line x1="14" x2="657" y1="125.2895298121078" y2="125.2895298121078" style="stroke: var(--grid);"></line><line x1="14" x2="657" y1="70.93429471816171" y2="70.93429471816171" style="stroke: var(--grid);"></line></g><rect x="14" y="40" width="643" height="194" fill="transparent"></rect><g clip-path="url(#c3clip)"><line x1="14" x2="657" y1="234" y2="234" style="stroke: var(--rule);"></line><path d="M232.61999999999998 234 L232.6 110.4 L235.8 115.6 L239.0 120.7 L242.3 125.9 L245.5 131.1 L248.7 136.1 L251.9 141.1 L255.1 146.0 L258.3 150.8 L261.6 155.4 L264.8 159.9 L268.0 164.3 L271.2 168.5 L274.4 172.5 L277.6 176.4 L280.8 180.1 L284.1 183.6 L287.3 186.9 L290.5 190.1 L293.7 193.1 L296.9 196.0 L300.1 198.7 L303.3 201.3 L306.6 203.6 L309.8 205.9 L313.0 208.0 L316.2 210.0 L319.4 211.8 L322.6 213.6 L325.9 215.2 L329.1 216.7 L332.3 218.1 L335.5 219.4 L338.7 220.6 L341.9 221.7 L345.1 222.7 L348.4 223.6 L351.6 224.5 L354.8 225.3 L358.0 226.1 L361.2 226.8 L364.4 227.4 L367.7 228.0 L370.9 228.5 L374.1 229.0 L377.3 229.4 L380.5 229.9 L383.7 230.2 L386.9 230.6 L390.2 230.9 L393.4 231.2 L396.6 231.4 L399.8 231.7 L403.0 231.9 L406.2 232.1 L409.4 232.3 L412.7 232.4 L415.9 232.6 L419.1 232.7 L422.3 232.8 L425.5 233.0 L428.7 233.1 L431.9 233.1 L435.2 233.2 L438.4 233.3 L441.6 233.4 L444.8 233.4 L448.0 233.5 L451.2 233.5 L454.5 233.6 L457.7 233.6 L460.9 233.7 L464.1 233.7 L467.3 233.7 L470.5 233.8 L473.7 233.8 L477.0 233.8 L480.2 233.8 L483.4 233.8 L486.6 233.9 L489.8 233.9 L493.0 233.9 L496.3 233.9 L499.5 233.9 L502.7 233.9 L505.9 233.9 L509.1 233.9 L512.3 233.9 L515.5 233.9 L518.8 234.0 L522.0 234.0 L525.2 234.0 L528.4 234.0 L531.6 234.0 L534.8 234.0 L538.0 234.0 L541.3 234.0 L544.5 234.0 L547.7 234.0 L550.9 234.0 L554.1 234.0 L557.3 234.0 L560.5 234.0 L563.8 234.0 L567.0 234.0 L570.2 234.0 L573.4 234.0 L576.6 234.0 L579.8 234.0 L583.1 234.0 L586.3 234.0 L589.5 234.0 L592.7 234.0 L595.9 234.0 L599.1 234.0 L602.3 234.0 L605.6 234.0 L608.8 234.0 L612.0 234.0 L615.2 234.0 L618.4 234.0 L621.6 234.0 L624.9 234.0 L628.1 234.0 L631.3 234.0 L634.5 234.0 L637.7 234.0 L640.9 234.0 L644.1 234.0 L647.4 234.0 L650.6 234.0 L653.8 234.0 L657.0 234.0 L657 234 Z" opacity="0.18" style="fill: var(--s1);"></path><path d="M14.0 234.0 L17.2 234.0 L20.4 234.0 L23.6 234.0 L26.9 233.9 L30.1 233.9 L33.3 233.9 L36.5 233.8 L39.7 233.7 L42.9 233.5 L46.2 233.3 L49.4 233.0 L52.6 232.6 L55.8 232.1 L59.0 231.5 L62.2 230.6 L65.4 229.5 L68.7 228.2 L71.9 226.7 L75.1 224.7 L78.3 222.5 L81.5 219.9 L84.7 216.8 L87.9 213.3 L91.2 209.4 L94.4 205.1 L97.6 200.2 L100.8 195.0 L104.0 189.3 L107.2 183.2 L110.5 176.7 L113.7 169.9 L116.9 162.8 L120.1 155.5 L123.3 148.0 L126.5 140.4 L129.7 132.8 L133.0 125.3 L136.2 117.9 L139.4 110.6 L142.6 103.7 L145.8 97.0 L149.0 90.7 L152.2 84.9 L155.5 79.5 L158.7 74.7 L161.9 70.5 L165.1 66.8 L168.3 63.8 L171.5 61.3 L174.8 59.6 L178.0 58.4 L181.2 57.8 L184.4 57.9 L187.6 58.5 L190.8 59.7 L194.0 61.5 L197.3 63.7 L200.5 66.4 L203.7 69.5 L206.9 73.0 L210.1 76.8 L213.3 81.0 L216.5 85.4 L219.8 90.0 L223.0 94.8 L226.2 99.7 L229.4 104.8 L232.6 109.9 L235.8 115.1 L239.0 120.3 L242.3 125.5 L245.5 130.6 L248.7 135.7 L251.9 140.7 L255.1 145.5 L258.3 150.3 L261.6 155.0 L264.8 159.5 L268.0 163.8 L271.2 168.0 L274.4 172.1 L277.6 175.9 L280.8 179.7 L284.1 183.2 L287.3 186.6 L290.5 189.8 L293.7 192.8 L296.9 195.7 L300.1 198.4 L303.3 201.0 L306.6 203.4 L309.8 205.6 L313.0 207.8 L316.2 209.7 L319.4 211.6 L322.6 213.3 L325.9 215.0 L329.1 216.5 L332.3 217.9 L335.5 219.2 L338.7 220.4 L341.9 221.5 L345.1 222.6 L348.4 223.5 L351.6 224.4 L354.8 225.2 L358.0 226.0 L361.2 226.7 L364.4 227.3 L367.7 227.9 L370.9 228.4 L374.1 228.9 L377.3 229.4 L380.5 229.8 L383.7 230.2 L386.9 230.5 L390.2 230.8 L393.4 231.1 L396.6 231.4 L399.8 231.6 L403.0 231.9 L406.2 232.1 L409.4 232.2 L412.7 232.4 L415.9 232.6 L419.1 232.7 L422.3 232.8 L425.5 232.9 L428.7 233.0 L431.9 233.1 L435.2 233.2 L438.4 233.3 L441.6 233.4 L444.8 233.4 L448.0 233.5 L451.2 233.5 L454.5 233.6 L457.7 233.6 L460.9 233.7 L464.1 233.7 L467.3 233.7 L470.5 233.8 L473.7 233.8 L477.0 233.8 L480.2 233.8 L483.4 233.8 L486.6 233.9 L489.8 233.9 L493.0 233.9 L496.3 233.9 L499.5 233.9 L502.7 233.9 L505.9 233.9 L509.1 233.9 L512.3 233.9 L515.5 233.9 L518.8 234.0 L522.0 234.0 L525.2 234.0 L528.4 234.0 L531.6 234.0 L534.8 234.0 L538.0 234.0 L541.3 234.0 L544.5 234.0 L547.7 234.0 L550.9 234.0 L554.1 234.0 L557.3 234.0 L560.5 234.0 L563.8 234.0 L567.0 234.0 L570.2 234.0 L573.4 234.0 L576.6 234.0 L579.8 234.0 L583.1 234.0 L586.3 234.0 L589.5 234.0 L592.7 234.0 L595.9 234.0 L599.1 234.0 L602.3 234.0 L605.6 234.0 L608.8 234.0 L612.0 234.0 L615.2 234.0 L618.4 234.0 L621.6 234.0 L624.9 234.0 L628.1 234.0 L631.3 234.0 L634.5 234.0 L637.7 234.0 L640.9 234.0 L644.1 234.0 L647.4 234.0 L650.6 234.0 L653.8 234.0 L657.0 234.0" fill="none" stroke-width="2" stroke-dasharray="5 4" style="stroke: var(--ref);"></path><path d="M14.0 234.0 L17.2 234.0 L20.4 234.0 L23.6 234.0 L26.9 233.9 L30.1 233.9 L33.3 233.9 L36.5 233.8 L39.7 233.7 L42.9 233.5 L46.2 233.3 L49.4 233.0 L52.6 232.6 L55.8 232.1 L59.0 231.4 L62.2 230.6 L65.4 229.5 L68.7 228.2 L71.9 226.5 L75.1 224.6 L78.3 222.3 L81.5 219.7 L84.7 216.6 L87.9 213.1 L91.2 209.1 L94.4 204.7 L97.6 199.9 L100.8 194.5 L104.0 188.8 L107.2 182.7 L110.5 176.1 L113.7 169.3 L116.9 162.2 L120.1 154.8 L123.3 147.3 L126.5 139.8 L129.7 132.2 L133.0 124.6 L136.2 117.2 L139.4 109.9 L142.6 103.0 L145.8 96.3 L149.0 90.1 L152.2 84.3 L155.5 78.9 L158.7 74.2 L161.9 70.0 L165.1 66.3 L168.3 63.3 L171.5 61.0 L174.8 59.2 L178.0 58.1 L181.2 57.6 L184.4 57.8 L187.6 58.4 L190.8 59.7 L194.0 61.5 L197.3 63.8 L200.5 66.5 L203.7 69.7 L206.9 73.2 L210.1 77.1 L213.3 81.2 L216.5 85.7 L219.8 90.3 L223.0 95.2 L226.2 100.1 L229.4 105.2 L232.6 110.4 L235.8 115.6 L239.0 120.7 L242.3 125.9 L245.5 131.1 L248.7 136.1 L251.9 141.1 L255.1 146.0 L258.3 150.8 L261.6 155.4 L264.8 159.9 L268.0 164.3 L271.2 168.5 L274.4 172.5 L277.6 176.4 L280.8 180.1 L284.1 183.6 L287.3 186.9 L290.5 190.1 L293.7 193.1 L296.9 196.0 L300.1 198.7 L303.3 201.3 L306.6 203.6 L309.8 205.9 L313.0 208.0 L316.2 210.0 L319.4 211.8 L322.6 213.6 L325.9 215.2 L329.1 216.7 L332.3 218.1 L335.5 219.4 L338.7 220.6 L341.9 221.7 L345.1 222.7 L348.4 223.6 L351.6 224.5 L354.8 225.3 L358.0 226.1 L361.2 226.8 L364.4 227.4 L367.7 228.0 L370.9 228.5 L374.1 229.0 L377.3 229.4 L380.5 229.9 L383.7 230.2 L386.9 230.6 L390.2 230.9 L393.4 231.2 L396.6 231.4 L399.8 231.7 L403.0 231.9 L406.2 232.1 L409.4 232.3 L412.7 232.4 L415.9 232.6 L419.1 232.7 L422.3 232.8 L425.5 233.0 L428.7 233.1 L431.9 233.1 L435.2 233.2 L438.4 233.3 L441.6 233.4 L444.8 233.4 L448.0 233.5 L451.2 233.5 L454.5 233.6 L457.7 233.6 L460.9 233.7 L464.1 233.7 L467.3 233.7 L470.5 233.8 L473.7 233.8 L477.0 233.8 L480.2 233.8 L483.4 233.8 L486.6 233.9 L489.8 233.9 L493.0 233.9 L496.3 233.9 L499.5 233.9 L502.7 233.9 L505.9 233.9 L509.1 233.9 L512.3 233.9 L515.5 233.9 L518.8 234.0 L522.0 234.0 L525.2 234.0 L528.4 234.0 L531.6 234.0 L534.8 234.0 L538.0 234.0 L541.3 234.0 L544.5 234.0 L547.7 234.0 L550.9 234.0 L554.1 234.0 L557.3 234.0 L560.5 234.0 L563.8 234.0 L567.0 234.0 L570.2 234.0 L573.4 234.0 L576.6 234.0 L579.8 234.0 L583.1 234.0 L586.3 234.0 L589.5 234.0 L592.7 234.0 L595.9 234.0 L599.1 234.0 L602.3 234.0 L605.6 234.0 L608.8 234.0 L612.0 234.0 L615.2 234.0 L618.4 234.0 L621.6 234.0 L624.9 234.0 L628.1 234.0 L631.3 234.0 L634.5 234.0 L637.7 234.0 L640.9 234.0 L644.1 234.0 L647.4 234.0 L650.6 234.0 L653.8 234.0 L657.0 234.0" fill="none" stroke-width="2" style="stroke: var(--s1);"></path><line x1="197.43352472036233" x2="197.43352472036233" y1="10" y2="234" stroke-width="1" stroke-dasharray="2 3" style="stroke: var(--ink-3);"></line><line x1="198.96922448231916" x2="198.96922448231916" y1="23" y2="234" stroke-width="1" stroke-dasharray="6 3" style="stroke: var(--ink-3);"></line><line x1="212.05806872437626" x2="212.05806872437626" y1="36" y2="234" stroke-width="1" stroke-dasharray="2 3" style="stroke: var(--ink-3);"></line><line x1="229.82995937209043" x2="229.82995937209043" y1="49" y2="234" stroke-width="1.5" stroke-dasharray="" style="stroke: var(--ink);"></line></g><g><text x="201.43352472036233" y="18" class="lbl" data-tip="0">Now $134</text><text x="202.96922448231916" y="31" class="lbl" data-tip="1">Need $134</text><text x="216.05806872437626" y="44" class="lbl" data-tip="2">Strike $140</text><text x="233.82995937209043" y="57" class="strong" data-tip="3">Breakeven $148</text></g><line y1="40" y2="234" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="40" height="194" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+      </div>
+    </div>
+  </div>
+  <details><summary>How the calculator works</summary>
+    <p style="margin-top:6px">Prices at expiry are lognormal. <b>Market view:</b> mean = spot × e<sup>rT</sup> with r = 3.75% and σ = the contract's implied vol. <b>Your view:</b> mean = your expected price, σ = your volatility. Cost at open = Friday's ask + (Black-Scholes value at your price on Monday − Black-Scholes value at $138.81 on Friday), using the contract's IV. That approximates Monday's ask if IV doesn't change; after a big gap IV usually moves too. Expected P/L is undiscounted, per contract (100 shares) × quantity, and ignores commissions. "Expected price you need" is the mean price at expiry where expected P/L = 0 at your volatility. The closed form has no 10-Q jump; the simulation below adds it.</p>
+  </details>
+</section>
+
+<section>
+  <h2>5. Simulate it: Monte Carlo with the 10-Q jump</h2>
+  <p class="sec-intro">The same contract, price and expected price as above, run through thousands of daily price paths. Ordinary days use either a lognormal model or NVDA's own recent daily returns (bootstrap). Dec 9 adds a filing-day jump. Hover the fan for the price spread on any day, and the histogram for the odds of each P/L.</p>
+  <div class="card">
+    <div class="calc">
+      <div class="controls">
+        <div class="ctl"><span class="lab">Ordinary-day model</span>
+          <div class="seg" id="mcModel" role="group" aria-label="Simulation model"><button type="button" data-v="ln" aria-pressed="true">Lognormal</button><button type="button" data-v="b60" aria-pressed="false">Last 60 days</button><button type="button" data-v="b129" aria-pressed="false">Last 129 days</button></div>
+          <span class="hint" id="mcModelHint">Normal daily log returns at the base volatility.</span></div>
+        <div class="ctl" id="mcVolCtl"><div class="rowv"><label for="mcVol">Base volatility (ordinary days)</label><output id="mcVolOut">55%</output></div>
+          <input type="range" id="mcVol" min="20" max="160" step="1" value="55"><span class="hint">55% ≈ the market's post-10-Q baseline</span></div>
+        <div class="ctl"><div class="rowv"><label for="mcJump">10-Q jump on Dec 9 (1σ)</label><output id="mcJumpOut">8.7%</output></div>
+          <input type="range" id="mcJump" min="0" max="25" step="0.1" value="8.7"><span class="hint">8.7% = implied by the Dec 11 options. Mean-preserving, so it widens outcomes without biasing them.</span></div>
+        <div class="ctl"><label for="mcN">Paths</label><select id="mcN"><option value="5000">5,000</option><option value="10000" selected="">10,000</option><option value="25000">25,000</option></select></div>
+        <div class="ctl"><button type="button" class="btn" id="mcSeed">Re-run with a new seed</button><span class="hint" id="mcSeedInfo">Seed 20261207 · 10,000 paths × 28 trading days</span></div>
+      </div>
+      <div style="display:grid; gap:10px; min-width:0; align-content:start">
+        <div class="out">
+          <div><span class="k">Chance of profit</span><span class="v" id="mPp">28.2%</span><span class="s" id="mPpS">closed form, no jump: 27.1%</span></div>
+          <div><span class="k">Expected P/L</span><span class="v" id="mEV">+$63</span><span class="s" id="mEVs">closed form, no jump: −$12</span></div>
+          <div><span class="k">Expires worthless</span><span class="v" id="mZero">62.2%</span><span class="s">NVDA below the strike at expiry</span></div>
+          <div><span class="k">Median P/L</span><span class="v" id="mMed">−$778</span><span class="s">half the paths do better</span></div>
+          <div><span class="k">5th–95th percentile P/L</span><span class="v" id="mRange">−$778 to +$3,600</span><span class="s">90% of paths land here</span></div>
+          <div><span class="k">Std. error of expected P/L</span><span class="v" id="mSE">±$16</span><span class="s">simulation noise; more paths shrink it</span></div>
+        </div>
+        <p class="verdict" id="mcVerdict"><span class="badge good">✓ Positive beyond simulation noise</span> Expected P/L is +$63 ± $31 (95% interval from simulation noise) on a $778 cost. The 8.7% 10-Q jump on Dec 9 is included.</p>
+      </div>
+    </div>
+    <div class="panel-title" style="margin-top:6px"><h3>Simulated NVDA price paths to expiry</h3><span class="sub" id="fanSub">10,000 paths · Dec 7 to Jan 15, 2027</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>5th–95th percentile</span><span><span class="sw" style="background:var(--band2)"></span>25th–75th percentile</span><span><span class="ln" style="border-color:var(--s1)"></span>Median</span><span><span class="ln dash" style="border-color:var(--ink)"></span>Breakeven</span><span><span class="ln dash" style="border-color:var(--ink-3)"></span>Strike</span></div>
+    <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="fan"><svg viewBox="0 0 991 300" height="300" role="img" aria-label="Simulated price paths"><defs><clipPath id="c4clip"><rect x="52" y="16" width="839" height="258"></rect></clipPath></defs><g><line x1="52" x2="52" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="52" y="292" text-anchor="middle">Mon open</text><line x1="141.89285714285714" x2="141.89285714285714" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="141.89285714285714" y="292" text-anchor="middle">Dec 9</text><line x1="231.78571428571428" x2="231.78571428571428" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="231.78571428571428" y="292" text-anchor="middle">Dec 14</text><line x1="321.67857142857144" x2="321.67857142857144" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="321.67857142857144" y="292" text-anchor="middle">Dec 17</text><line x1="411.57142857142856" x2="411.57142857142856" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="411.57142857142856" y="292" text-anchor="middle">Dec 22</text><line x1="501.4642857142857" x2="501.4642857142857" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="501.4642857142857" y="292" text-anchor="middle">Dec 28</text><line x1="591.3571428571429" x2="591.3571428571429" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="591.3571428571429" y="292" text-anchor="middle">Dec 31</text><line x1="681.25" x2="681.25" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="681.25" y="292" text-anchor="middle">Jan 6</text><line x1="771.1428571428571" x2="771.1428571428571" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="771.1428571428571" y="292" text-anchor="middle">Jan 11</text><line x1="861.0357142857143" x2="861.0357142857143" y1="16" y2="274" style="stroke: var(--grid);"></line><text x="861.0357142857143" y="292" text-anchor="middle">Jan 14</text><line x1="52" x2="891" y1="241.529973636009" y2="241.529973636009" style="stroke: var(--grid);"></line><text x="44" y="245.529973636009" text-anchor="end">$100</text><line x1="52" x2="891" y1="191.93568637332393" y2="191.93568637332393" style="stroke: var(--grid);"></line><text x="44" y="195.93568637332393" text-anchor="end">$120</text><line x1="52" x2="891" y1="142.34139911063886" y2="142.34139911063886" style="stroke: var(--grid);"></line><text x="44" y="146.34139911063886" text-anchor="end">$140</text><line x1="52" x2="891" y1="92.74711184795376" y2="92.74711184795376" style="stroke: var(--grid);"></line><text x="44" y="96.74711184795376" text-anchor="end">$160</text><line x1="52" x2="891" y1="43.152824585268704" y2="43.152824585268704" style="stroke: var(--grid);"></line><text x="44" y="47.152824585268704" text-anchor="end">$180</text></g><rect x="52" y="16" width="839" height="258" fill="transparent"></rect><g clip-path="url(#c4clip)"><path d="M52.0 158.2 L82.0 138.9 L111.9 130.8 L141.9 98.4 L171.9 94.5 L201.8 92.1 L231.8 88.4 L261.8 84.0 L291.7 82.8 L321.7 80.2 L351.6 76.7 L381.6 74.7 L411.6 70.5 L441.5 68.7 L471.5 66.6 L501.5 63.2 L531.4 60.0 L561.4 58.2 L591.4 57.2 L621.3 54.4 L651.3 50.6 L681.3 49.7 L711.2 48.2 L741.2 45.5 L771.1 41.2 L801.1 39.6 L831.1 38.5 L861.0 35.7 L891.0 33.8 L891.0 256.2 L861.0 254.7 L831.1 253.4 L801.1 252.4 L771.1 251.0 L741.2 249.9 L711.2 248.7 L681.3 247.1 L651.3 245.7 L621.3 243.6 L591.4 242.4 L561.4 241.2 L531.4 239.8 L501.5 238.4 L471.5 236.7 L441.5 234.4 L411.6 233.3 L381.6 231.9 L351.6 230.1 L321.7 227.3 L291.7 225.5 L261.8 223.6 L231.8 221.5 L201.8 219.2 L171.9 215.7 L141.9 213.4 L111.9 184.3 L82.0 176.8 L52.0 158.2 Z" style="fill: var(--band);"></path><path d="M52.0 158.2 L82.0 150.7 L111.9 147.3 L141.9 136.1 L171.9 135.1 L201.8 134.4 L231.8 133.1 L261.8 131.7 L291.7 131.2 L321.7 130.0 L351.6 129.2 L381.6 128.2 L411.6 126.8 L441.5 125.5 L471.5 124.9 L501.5 124.1 L531.4 124.1 L561.4 123.3 L591.4 122.2 L621.3 121.5 L651.3 120.3 L681.3 119.6 L711.2 119.1 L741.2 118.2 L771.1 118.4 L801.1 118.7 L831.1 117.6 L861.0 116.6 L891.0 115.5 L891.0 207.1 L861.0 205.9 L831.1 204.9 L801.1 204.2 L771.1 203.5 L741.2 202.5 L711.2 201.8 L681.3 201.8 L651.3 201.2 L621.3 199.9 L591.4 198.9 L561.4 198.0 L531.4 197.4 L501.5 196.5 L471.5 195.4 L441.5 194.5 L411.6 193.6 L381.6 191.8 L351.6 191.0 L321.7 190.3 L291.7 189.3 L261.8 188.2 L231.8 186.8 L201.8 186.1 L171.9 184.9 L141.9 183.3 L111.9 169.3 L82.0 166.0 L52.0 158.2 Z" style="fill: var(--band2);"></path><path d="M52.0 158.2 L82.0 146.3 L111.9 126.5 L141.9 137.5 L171.9 128.7 L201.8 111.4 L231.8 105.0 L261.8 96.8 L291.7 108.1 L321.7 107.6 L351.6 112.2 L381.6 122.7 L411.6 126.4 L441.5 148.2 L471.5 153.7 L501.5 148.5 L531.4 149.7 L561.4 138.5 L591.4 138.3 L621.3 130.6 L651.3 121.1 L681.3 109.4 L711.2 137.8 L741.2 132.9 L771.1 141.3 L801.1 133.2 L831.1 133.8 L861.0 144.2 L891.0 146.8" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 177.3 L111.9 187.1 L141.9 177.8 L171.9 168.0 L201.8 147.6 L231.8 129.6 L261.8 137.1 L291.7 137.9 L321.7 145.4 L351.6 120.9 L381.6 122.6 L411.6 125.4 L441.5 134.0 L471.5 140.7 L501.5 142.9 L531.4 140.0 L561.4 134.1 L591.4 137.4 L621.3 137.5 L651.3 139.4 L681.3 143.4 L711.2 147.3 L741.2 148.4 L771.1 154.0 L801.1 152.5 L831.1 145.5 L861.0 155.4 L891.0 151.0" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 161.7 L111.9 169.2 L141.9 191.6 L171.9 192.6 L201.8 180.8 L231.8 170.9 L261.8 167.3 L291.7 181.3 L321.7 176.8 L351.6 189.0 L381.6 183.7 L411.6 172.5 L441.5 195.2 L471.5 201.5 L501.5 203.7 L531.4 215.3 L561.4 210.7 L591.4 212.4 L621.3 212.3 L651.3 201.6 L681.3 212.1 L711.2 200.2 L741.2 197.4 L771.1 194.7 L801.1 194.2 L831.1 201.8 L861.0 207.9 L891.0 219.3" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 164.0 L111.9 172.5 L141.9 178.0 L171.9 186.8 L201.8 194.8 L231.8 207.1 L261.8 194.9 L291.7 192.6 L321.7 173.3 L351.6 172.7 L381.6 191.5 L411.6 187.8 L441.5 180.3 L471.5 188.9 L501.5 190.0 L531.4 164.2 L561.4 180.2 L591.4 178.6 L621.3 172.2 L651.3 192.9 L681.3 192.5 L711.2 189.1 L741.2 187.1 L771.1 184.4 L801.1 204.2 L831.1 187.4 L861.0 164.3 L891.0 151.9" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 152.1 L111.9 158.1 L141.9 150.6 L171.9 138.9 L201.8 147.2 L231.8 150.9 L261.8 138.2 L291.7 114.2 L321.7 118.2 L351.6 113.8 L381.6 106.5 L411.6 124.9 L441.5 108.3 L471.5 103.6 L501.5 104.2 L531.4 117.7 L561.4 109.3 L591.4 107.5 L621.3 108.0 L651.3 101.1 L681.3 103.3 L711.2 98.2 L741.2 100.9 L771.1 87.6 L801.1 98.0 L831.1 80.6 L861.0 67.7 L891.0 76.2" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 178.1 L111.9 154.3 L141.9 200.7 L171.9 202.2 L201.8 197.9 L231.8 211.7 L261.8 223.1 L291.7 219.0 L321.7 206.3 L351.6 224.4 L381.6 238.3 L411.6 240.5 L441.5 245.6 L471.5 251.0 L501.5 250.5 L531.4 246.9 L561.4 252.2 L591.4 260.9 L621.3 250.9 L651.3 241.0 L681.3 237.4 L711.2 225.1 L741.2 225.5 L771.1 221.6 L801.1 215.4 L831.1 200.1 L861.0 184.8 L891.0 176.9" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 164.0 L111.9 185.1 L141.9 148.7 L171.9 158.5 L201.8 146.7 L231.8 157.4 L261.8 143.1 L291.7 158.1 L321.7 182.5 L351.6 194.8 L381.6 198.2 L411.6 193.8 L441.5 217.2 L471.5 215.0 L501.5 210.0 L531.4 211.3 L561.4 212.7 L591.4 212.3 L621.3 209.9 L651.3 204.4 L681.3 197.8 L711.2 205.0 L741.2 193.5 L771.1 201.2 L801.1 199.9 L831.1 205.1 L861.0 193.6 L891.0 202.6" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 143.4 L111.9 142.0 L141.9 161.8 L171.9 160.0 L201.8 183.6 L231.8 186.4 L261.8 182.4 L291.7 182.6 L321.7 196.7 L351.6 205.4 L381.6 194.5 L411.6 201.5 L441.5 205.2 L471.5 210.6 L501.5 202.9 L531.4 208.5 L561.4 213.0 L591.4 195.0 L621.3 191.0 L651.3 189.9 L681.3 186.6 L711.2 179.4 L741.2 189.3 L771.1 199.1 L801.1 204.0 L831.1 205.1 L861.0 217.2 L891.0 225.3" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 154.8 L111.9 160.8 L141.9 181.6 L171.9 168.9 L201.8 174.3 L231.8 179.2 L261.8 197.9 L291.7 193.8 L321.7 199.2 L351.6 205.1 L381.6 197.9 L411.6 192.4 L441.5 175.4 L471.5 179.3 L501.5 175.3 L531.4 183.2 L561.4 183.8 L591.4 190.8 L621.3 204.8 L651.3 213.9 L681.3 207.9 L711.2 199.2 L741.2 199.1 L771.1 202.0 L801.1 199.5 L831.1 199.6 L861.0 186.8 L891.0 175.9" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 152.1 L111.9 144.1 L141.9 86.6 L171.9 80.1 L201.8 82.6 L231.8 74.4 L261.8 75.7 L291.7 77.7 L321.7 88.0 L351.6 89.1 L381.6 86.3 L411.6 94.8 L441.5 90.4 L471.5 59.1 L501.5 24.5 L531.4 11.9 L561.4 -4.8 L591.4 14.0 L621.3 36.6 L651.3 24.4 L681.3 39.2 L711.2 61.8 L741.2 45.0 L771.1 31.7 L801.1 15.0 L831.1 19.2 L861.0 -2.3 L891.0 7.1" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 136.7 L111.9 120.7 L141.9 95.8 L171.9 88.4 L201.8 75.4 L231.8 48.0 L261.8 62.3 L291.7 79.7 L321.7 94.3 L351.6 94.0 L381.6 103.0 L411.6 80.4 L441.5 73.7 L471.5 58.5 L501.5 59.3 L531.4 48.3 L561.4 55.4 L591.4 61.1 L621.3 71.7 L651.3 66.7 L681.3 53.8 L711.2 50.0 L741.2 62.4 L771.1 94.4 L801.1 87.7 L831.1 79.9 L861.0 55.6 L891.0 51.7" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 142.7 L111.9 132.3 L141.9 138.7 L171.9 145.0 L201.8 155.4 L231.8 156.7 L261.8 130.2 L291.7 119.2 L321.7 101.3 L351.6 84.0 L381.6 86.3 L411.6 91.1 L441.5 100.8 L471.5 82.9 L501.5 84.2 L531.4 90.2 L561.4 92.1 L591.4 78.1 L621.3 57.7 L651.3 60.6 L681.3 45.8 L711.2 42.1 L741.2 59.6 L771.1 77.1 L801.1 94.5 L831.1 84.9 L861.0 90.3 L891.0 69.6" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 145.1 L111.9 166.1 L141.9 185.7 L171.9 197.3 L201.8 207.7 L231.8 210.5 L261.8 208.5 L291.7 209.6 L321.7 213.9 L351.6 217.7 L381.6 224.3 L411.6 224.5 L441.5 228.3 L471.5 222.8 L501.5 223.4 L531.4 214.4 L561.4 213.5 L591.4 224.2 L621.3 222.5 L651.3 218.6 L681.3 210.6 L711.2 222.3 L741.2 218.1 L771.1 225.8 L801.1 218.6 L831.1 198.3 L861.0 219.4 L891.0 206.0" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 147.6 L111.9 148.4 L141.9 189.7 L171.9 182.9 L201.8 165.4 L231.8 177.1 L261.8 189.5 L291.7 188.4 L321.7 184.2 L351.6 187.5 L381.6 166.1 L411.6 157.6 L441.5 164.9 L471.5 169.8 L501.5 155.9 L531.4 164.7 L561.4 156.4 L591.4 145.1 L621.3 155.7 L651.3 168.8 L681.3 170.6 L711.2 189.1 L741.2 206.1 L771.1 225.3 L801.1 203.0 L831.1 208.7 L861.0 218.1 L891.0 228.1" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 165.8 L111.9 167.8 L141.9 162.7 L171.9 163.2 L201.8 159.3 L231.8 170.6 L261.8 179.8 L291.7 168.1 L321.7 153.8 L351.6 150.4 L381.6 154.2 L411.6 168.2 L441.5 181.9 L471.5 188.3 L501.5 179.9 L531.4 202.1 L561.4 195.3 L591.4 195.2 L621.3 197.1 L651.3 181.6 L681.3 170.8 L711.2 164.5 L741.2 175.6 L771.1 175.4 L801.1 185.0 L831.1 181.0 L861.0 178.5 L891.0 171.9" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 156.0 L111.9 156.3 L141.9 146.1 L171.9 156.4 L201.8 149.1 L231.8 130.5 L261.8 124.6 L291.7 124.2 L321.7 132.8 L351.6 127.4 L381.6 126.9 L411.6 134.8 L441.5 137.0 L471.5 152.0 L501.5 155.1 L531.4 146.3 L561.4 166.1 L591.4 174.3 L621.3 186.1 L651.3 186.2 L681.3 189.6 L711.2 201.5 L741.2 214.6 L771.1 233.7 L801.1 252.8 L831.1 253.2 L861.0 244.9 L891.0 261.0" fill="none" stroke-width="0.8" opacity="0.35" style="stroke: var(--ink-3);"></path><path d="M52.0 158.2 L82.0 158.1 L111.9 158.6 L141.9 160.4 L171.9 160.7 L201.8 160.7 L231.8 161.5 L261.8 161.4 L291.7 161.3 L321.7 161.6 L351.6 161.5 L381.6 162.0 L411.6 162.4 L441.5 162.3 L471.5 162.5 L501.5 163.0 L531.4 162.7 L561.4 163.2 L591.4 163.1 L621.3 162.9 L651.3 163.6 L681.3 163.1 L711.2 163.9 L741.2 163.3 L771.1 163.9 L801.1 163.2 L831.1 163.4 L861.0 163.5 L891.0 163.8" fill="none" stroke-width="2" style="stroke: var(--s1);"></path><line x1="52" x2="891" y1="123.05580908353143" y2="123.05580908353143" stroke-dasharray="5 4" style="stroke: var(--ink);"></line><line x1="52" x2="891" y1="142.34139911063886" y2="142.34139911063886" stroke-dasharray="5 4" style="stroke: var(--ink-3);"></line><g data-tip="2"><line x1="126.91071428571429" x2="126.91071428571429" y1="16" y2="274" stroke-width="1.5" stroke-dasharray="3 3" style="stroke: var(--s2);"></line><rect x="117.91071428571429" y="16" width="18" height="258" fill="transparent"></rect><text x="131.91071428571428" y="28" class="lbl">10-Q jump</text></g></g><g><text x="897" y="127.05580908353143" class="strong" data-tip="0">Breakeven $148</text><text x="897" y="146.34139911063886" class="lbl" data-tip="1">Strike $140</text></g><line y1="16" y2="274" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="16" height="258" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+    <div class="panel-title" style="margin-top:6px"><h3>Distribution of P/L at expiry</h3><span class="sub" id="histSub">Jan 15 2027 $140 call · 1 contract</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--s2)"></span>Loss</span><span><span class="sw" style="background:var(--s1)"></span>Profit</span><span><span class="ln dash" style="border-color:var(--ink)"></span>Expected P/L</span></div>
+    <div class="chart-tools"><span class="hint">Hover for details · drag across the chart to zoom · double-click to reset</span><button type="button" class="zoom-out" hidden=""><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button></div><div class="chart" id="hist"><svg viewBox="0 0 991 250" height="250" role="img" aria-label="Simulated P/L distribution"><defs><clipPath id="c5clip"><rect x="52" y="0" width="923" height="250"></rect></clipPath></defs><g><line x1="92.63204823835596" x2="92.63204823835596" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="92.63204823835596" y="242" text-anchor="middle">−$500</text><line x1="156.7971565465415" x2="156.7971565465415" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="156.7971565465415" y="242" text-anchor="middle">+$0</text><line x1="220.96226485472707" x2="220.96226485472707" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="220.96226485472707" y="242" text-anchor="middle">+$500</text><line x1="285.1273731629126" x2="285.1273731629126" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="285.1273731629126" y="242" text-anchor="middle">+$1,000</text><line x1="349.29248147109814" x2="349.29248147109814" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="349.29248147109814" y="242" text-anchor="middle">+$1,500</text><line x1="413.4575897792837" x2="413.4575897792837" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="413.4575897792837" y="242" text-anchor="middle">+$2,000</text><line x1="477.6226980874692" x2="477.6226980874692" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="477.6226980874692" y="242" text-anchor="middle">+$2,500</text><line x1="541.7878063956548" x2="541.7878063956548" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="541.7878063956548" y="242" text-anchor="middle">+$3,000</text><line x1="605.9529147038404" x2="605.9529147038404" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="605.9529147038404" y="242" text-anchor="middle">+$3,500</text><line x1="670.1180230120259" x2="670.1180230120259" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="670.1180230120259" y="242" text-anchor="middle">+$4,000</text><line x1="734.2831313202115" x2="734.2831313202115" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="734.2831313202115" y="242" text-anchor="middle">+$4,500</text><line x1="798.448239628397" x2="798.448239628397" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="798.448239628397" y="242" text-anchor="middle">+$5,000</text><line x1="862.6133479365825" x2="862.6133479365825" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="862.6133479365825" y="242" text-anchor="middle">+$5,500</text><line x1="926.7784562447681" x2="926.7784562447681" y1="40" y2="224" style="stroke: var(--grid);"></line><text x="926.7784562447681" y="242" text-anchor="middle">+$6,000</text><line x1="52" x2="975" y1="224" y2="224" style="stroke: var(--grid);"></line><text x="44" y="228" text-anchor="end">0.0%</text><line x1="52" x2="975" y1="178.5679012345679" y2="178.5679012345679" style="stroke: var(--grid);"></line><text x="44" y="182.5679012345679" text-anchor="end">0.5%</text><line x1="52" x2="975" y1="133.1358024691358" y2="133.1358024691358" style="stroke: var(--grid);"></line><text x="44" y="137.1358024691358" text-anchor="end">1.0%</text><line x1="52" x2="975" y1="87.70370370370371" y2="87.70370370370371" style="stroke: var(--grid);"></line><text x="44" y="91.70370370370371" text-anchor="end">1.5%</text><line x1="52" x2="975" y1="42.271604938271615" y2="42.271604938271615" style="stroke: var(--grid);"></line><text x="44" y="46.271604938271615" text-anchor="end">2.0%</text></g><rect x="52" y="40" width="923" height="184" fill="transparent"></rect><g clip-path="url(#c5clip)"><rect x="53" y="40" width="11.185714285714283" height="184" rx="2" data-tip="1" style="fill: var(--s2);"></rect><path d="M53 48 l5.592857142857142 -5 l5.592857142857142 5" fill="none" stroke-width="2" style="stroke: var(--surface);"></path><rect x="66.18571428571428" y="87.70370370370371" width="11.185714285714297" height="136.2962962962963" rx="2" data-tip="2" style="fill: var(--s2);"></rect><rect x="79.37142857142857" y="116.78024691358024" width="11.185714285714283" height="107.21975308641976" rx="2" data-tip="3" style="fill: var(--s2);"></rect><rect x="92.55714285714285" y="106.78518518518518" width="11.185714285714283" height="117.21481481481482" rx="2" data-tip="4" style="fill: var(--s2);"></rect><rect x="105.74285714285713" y="111.32839506172841" width="11.185714285714297" height="112.67160493827159" rx="2" data-tip="5" style="fill: var(--s2);"></rect><rect x="118.92857142857143" y="103.15061728395062" width="11.185714285714269" height="120.84938271604938" rx="2" data-tip="6" style="fill: var(--s2);"></rect><rect x="132.1142857142857" y="112.23703703703704" width="11.185714285714312" height="111.76296296296296" rx="2" data-tip="7" style="fill: var(--s2);"></rect><rect x="145.3" y="128.5925925925926" width="11.185714285714255" height="95.40740740740739" rx="2" data-tip="8" style="fill: var(--s2);"></rect><rect x="158.48571428571427" y="113.14567901234567" width="11.185714285714312" height="110.85432098765433" rx="2" data-tip="9" style="fill: var(--s1);"></rect><rect x="171.67142857142858" y="134.9530864197531" width="11.185714285714283" height="89.0469135802469" rx="2" data-tip="10" style="fill: var(--s1);"></rect><rect x="184.85714285714286" y="131.3185185185185" width="11.185714285714255" height="92.68148148148151" rx="2" data-tip="11" style="fill: var(--s1);"></rect><rect x="198.04285714285712" y="122.23209876543211" width="11.185714285714283" height="101.76790123456789" rx="2" data-tip="12" style="fill: var(--s1);"></rect><rect x="211.22857142857143" y="136.77037037037036" width="11.185714285714255" height="87.22962962962964" rx="2" data-tip="13" style="fill: var(--s1);"></rect><rect x="224.41428571428568" y="144.94814814814816" width="11.185714285714312" height="79.05185185185184" rx="2" data-tip="14" style="fill: var(--s1);"></rect><rect x="237.6" y="127.68395061728395" width="11.185714285714255" height="96.31604938271605" rx="2" data-tip="15" style="fill: var(--s1);"></rect><rect x="250.78571428571428" y="130.40987654320986" width="11.185714285714312" height="93.59012345679014" rx="2" data-tip="16" style="fill: var(--s1);"></rect><rect x="263.97142857142853" y="152.2172839506173" width="11.185714285714312" height="71.78271604938271" rx="2" data-tip="17" style="fill: var(--s1);"></rect><rect x="277.15714285714284" y="139.4962962962963" width="11.185714285714312" height="84.5037037037037" rx="2" data-tip="18" style="fill: var(--s1);"></rect><rect x="290.34285714285716" y="142.22222222222223" width="11.185714285714255" height="81.77777777777777" rx="2" data-tip="19" style="fill: var(--s1);"></rect><rect x="303.5285714285714" y="143.13086419753085" width="11.185714285714312" height="80.86913580246915" rx="2" data-tip="20" style="fill: var(--s1);"></rect><rect x="316.7142857142857" y="161.3037037037037" width="11.185714285714255" height="62.69629629629631" rx="2" data-tip="21" style="fill: var(--s1);"></rect><rect x="329.9" y="146.76543209876542" width="11.185714285714255" height="77.23456790123458" rx="2" data-tip="22" style="fill: var(--s1);"></rect><rect x="343.08571428571423" y="167.66419753086421" width="11.185714285714312" height="56.335802469135785" rx="2" data-tip="23" style="fill: var(--s1);"></rect><rect x="356.27142857142854" y="149.49135802469135" width="11.185714285714312" height="74.50864197530865" rx="2" data-tip="24" style="fill: var(--s1);"></rect><rect x="369.45714285714286" y="163.120987654321" width="11.185714285714312" height="60.879012345679" rx="2" data-tip="25" style="fill: var(--s1);"></rect><rect x="382.64285714285717" y="180.38518518518518" width="11.185714285714198" height="43.61481481481482" rx="2" data-tip="26" style="fill: var(--s1);"></rect><rect x="395.82857142857137" y="150.40000000000003" width="11.185714285714312" height="73.59999999999997" rx="2" data-tip="27" style="fill: var(--s1);"></rect><rect x="409.0142857142857" y="178.5679012345679" width="11.185714285714312" height="45.4320987654321" rx="2" data-tip="28" style="fill: var(--s1);"></rect><rect x="422.2" y="181.29382716049383" width="11.185714285714198" height="42.706172839506166" rx="2" data-tip="29" style="fill: var(--s1);"></rect><rect x="435.3857142857143" y="176.75061728395062" width="11.185714285714255" height="47.24938271604938" rx="2" data-tip="30" style="fill: var(--s1);"></rect><rect x="448.57142857142856" y="184.9283950617284" width="11.185714285714312" height="39.071604938271605" rx="2" data-tip="31" style="fill: var(--s1);"></rect><rect x="461.75714285714287" y="176.75061728395062" width="11.185714285714255" height="47.24938271604938" rx="2" data-tip="32" style="fill: var(--s1);"></rect><rect x="474.9428571428571" y="179.47654320987652" width="11.185714285714255" height="44.523456790123475" rx="2" data-tip="33" style="fill: var(--s1);"></rect><rect x="488.1285714285714" y="190.38024691358027" width="11.185714285714255" height="33.619753086419735" rx="2" data-tip="34" style="fill: var(--s1);"></rect><rect x="501.31428571428563" y="188.56296296296298" width="11.185714285714369" height="35.437037037037015" rx="2" data-tip="35" style="fill: var(--s1);"></rect><rect x="514.5" y="189.4716049382716" width="11.185714285714312" height="34.52839506172839" rx="2" data-tip="36" style="fill: var(--s1);"></rect><rect x="527.6857142857143" y="179.47654320987652" width="11.185714285714312" height="44.523456790123475" rx="2" data-tip="37" style="fill: var(--s1);"></rect><rect x="540.8714285714286" y="198.558024691358" width="11.185714285714198" height="25.441975308641986" rx="2" data-tip="38" style="fill: var(--s1);"></rect><rect x="554.0571428571428" y="191.2888888888889" width="11.185714285714198" height="32.71111111111111" rx="2" data-tip="39" style="fill: var(--s1);"></rect><rect x="567.242857142857" y="192.19753086419755" width="11.185714285714425" height="31.802469135802454" rx="2" data-tip="40" style="fill: var(--s1);"></rect><rect x="580.4285714285714" y="196.74074074074073" width="11.185714285714198" height="27.259259259259267" rx="2" data-tip="41" style="fill: var(--s1);"></rect><rect x="593.6142857142856" y="202.1925925925926" width="11.185714285714312" height="21.807407407407396" rx="2" data-tip="42" style="fill: var(--s1);"></rect><rect x="606.8" y="191.2888888888889" width="11.185714285714312" height="32.71111111111111" rx="2" data-tip="43" style="fill: var(--s1);"></rect><rect x="619.9857142857143" y="198.558024691358" width="11.185714285714198" height="25.441975308641986" rx="2" data-tip="44" style="fill: var(--s1);"></rect><rect x="633.1714285714285" y="210.37037037037038" width="11.185714285714312" height="13.629629629629619" rx="2" data-tip="45" style="fill: var(--s1);"></rect><rect x="646.3571428571429" y="202.1925925925926" width="11.185714285714198" height="21.807407407407396" rx="2" data-tip="46" style="fill: var(--s1);"></rect><rect x="659.5428571428571" y="196.74074074074073" width="11.185714285714312" height="27.259259259259267" rx="2" data-tip="47" style="fill: var(--s1);"></rect><rect x="672.7285714285714" y="201.28395061728395" width="11.185714285714312" height="22.71604938271605" rx="2" data-tip="48" style="fill: var(--s1);"></rect><rect x="685.9142857142857" y="205.82716049382717" width="11.185714285714198" height="18.172839506172835" rx="2" data-tip="49" style="fill: var(--s1);"></rect><rect x="699.0999999999999" y="204.9185185185185" width="11.185714285714425" height="19.08148148148149" rx="2" data-tip="50" style="fill: var(--s1);"></rect><rect x="712.2857142857143" y="209.46172839506173" width="11.185714285714198" height="14.538271604938274" rx="2" data-tip="51" style="fill: var(--s1);"></rect><rect x="725.4714285714285" y="205.82716049382717" width="11.185714285714198" height="18.172839506172835" rx="2" data-tip="52" style="fill: var(--s1);"></rect><rect x="738.6571428571427" y="210.37037037037038" width="11.185714285714425" height="13.629629629629619" rx="2" data-tip="53" style="fill: var(--s1);"></rect><rect x="751.8428571428572" y="208.5530864197531" width="11.185714285714198" height="15.4469135802469" rx="2" data-tip="54" style="fill: var(--s1);"></rect><rect x="765.0285714285714" y="212.18765432098766" width="11.185714285714198" height="11.812345679012338" rx="2" data-tip="55" style="fill: var(--s1);"></rect><rect x="778.2142857142856" y="211.279012345679" width="11.185714285714425" height="12.720987654320993" rx="2" data-tip="56" style="fill: var(--s1);"></rect><rect x="791.4" y="208.5530864197531" width="11.185714285714198" height="15.4469135802469" rx="2" data-tip="57" style="fill: var(--s1);"></rect><rect x="804.5857142857142" y="215.82222222222222" width="11.185714285714198" height="8.177777777777777" rx="2" data-tip="58" style="fill: var(--s1);"></rect><rect x="817.7714285714287" y="215.82222222222222" width="11.185714285714198" height="8.177777777777777" rx="2" data-tip="59" style="fill: var(--s1);"></rect><rect x="830.9571428571429" y="212.18765432098766" width="11.185714285714312" height="11.812345679012338" rx="2" data-tip="60" style="fill: var(--s1);"></rect><rect x="844.1428571428572" y="214.00493827160494" width="11.185714285714312" height="9.995061728395058" rx="2" data-tip="61" style="fill: var(--s1);"></rect><rect x="857.3285714285715" y="209.46172839506173" width="11.185714285714198" height="14.538271604938274" rx="2" data-tip="62" style="fill: var(--s1);"></rect><rect x="870.5142857142857" y="214.00493827160494" width="11.185714285714312" height="9.995061728395058" rx="2" data-tip="63" style="fill: var(--s1);"></rect><rect x="883.7" y="214.91358024691357" width="11.185714285714312" height="9.086419753086432" rx="2" data-tip="64" style="fill: var(--s1);"></rect><rect x="896.8857142857144" y="217.6395061728395" width="11.185714285714198" height="6.3604938271604965" rx="2" data-tip="65" style="fill: var(--s1);"></rect><rect x="910.0714285714286" y="218.54814814814813" width="11.185714285714425" height="5.45185185185187" rx="2" data-tip="66" style="fill: var(--s1);"></rect><rect x="923.257142857143" y="214.91358024691357" width="11.185714285714198" height="9.086419753086432" rx="2" data-tip="67" style="fill: var(--s1);"></rect><rect x="936.4428571428572" y="215.82222222222222" width="11.185714285714198" height="8.177777777777777" rx="2" data-tip="68" style="fill: var(--s1);"></rect><rect x="949.6285714285714" y="215.82222222222222" width="11.185714285714425" height="8.177777777777777" rx="2" data-tip="69" style="fill: var(--s1);"></rect><rect x="962.8142857142858" y="221.27407407407406" width="11.185714285714198" height="2.725925925925935" rx="2" data-tip="70" style="fill: var(--s1);"></rect><line x1="156.7971565465415" x2="156.7971565465415" y1="10" y2="224" stroke-width="1" stroke-dasharray="5 4" style="stroke: var(--ink-3);"></line><line x1="164.86913449242985" x2="164.86913449242985" y1="24" y2="224" stroke-width="1.5" stroke-dasharray="5 4" style="stroke: var(--ink);"></line></g><g><text x="69.18571428571428" y="50" class="lbl" data-tip="0">62% expire worthless (bar cut)</text><text x="160.7971565465415" y="16" class="lbl" data-tip="71">$0</text><text x="168.86913449242985" y="30" class="strong" data-tip="72">Expected +$63</text></g><line y1="40" y2="224" stroke-width="1" visibility="hidden" pointer-events="none" style="stroke: var(--ink-3);"></line><circle r="5" stroke-width="2" visibility="hidden" pointer-events="none" style="stroke: var(--surface);"></circle><rect y="40" height="184" opacity="0.14" visibility="hidden" pointer-events="none" style="fill: var(--s1);"></rect></svg><div class="tip" style="display: none;"></div></div>
+  </div>
+  <details><summary>How the simulation works</summary>
+    <p style="margin-top:6px">Paths run one step per NYSE trading day from Monday Dec 7 to expiry (weekends and exchange holidays skipped). Every path starts at your purchase price and is centered so the average price at expiry equals your expected price from section 4. <b>Lognormal:</b> each day's log return is normal with the base volatility. <b>Bootstrap:</b> each day draws one of NVDA's actual daily log returns from the last 60 or 129 sessions (de-meaned), so fat tails and big gaps are kept as they happened. Those windows already contain the scandal's event days, so the jump defaults to 0 there. <b>10-Q jump:</b> on Dec 9 each path gets an extra log return drawn from N(−σ²/2, σ), which leaves the mean unchanged. P/L = (max(price − strike, 0) − cost at open) × 100 × contracts. Results use a fixed random seed, so they're reproducible; re-run to see the noise. Not modeled: the jump's direction (it's symmetric), IV changes before expiry, early exits, and commissions.</p>
+  </details>
+</section>
+
+<section>
+  <h2>6. The case each way</h2>
+  <div class="two">
+    <div class="card">
+      <h3>For: the fundamentals are winning</h3>
+      <ul class="pts">
+        <li><b>Estimates are rising.</b> Over 3 months, 41 analysts raised FY27 EPS and 1 cut it (Capital IQ).</li>
+        <li><b>Beat streak.</b> Q3 FY27 EPS $2.70 vs $2.46 consensus; FY28 revenue guidance raised on Nov 17.</li>
+        <li><b>Cheap on paper.</b> 9.6× next-12-month EPS, vs 32.7× in mid-2025. Mean analyst target $239 (58 analysts, range $130–369).</li>
+        <li><b>Political cover.</b> The White House backs Huang. Sen. Cruz called the reinstatement "good for America."</li>
+        <li><b>The selloff was sector-wide on Friday.</b> SMH −6%, so not all of it is Nvidia-specific.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Against: the headline risk isn't over</h3>
+      <ul class="pts">
+        <li><b>The late filing points at the hearings.</b> The NT 10-Q says Nvidia is re-reviewing its disclosures "following recent hearings before U.S. Congressional committees."</li>
+        <li><b>Control failures.</b> Material weaknesses, including management failing to "set an appropriate tone at the top." Last year's internal-control opinions "should no longer be relied upon."</li>
+        <li><b>Testimony problems.</b> General counsel Tim Teter contradicted Huang on who ran export compliance. Huang acknowledged chip diversion after earlier denials.</li>
+        <li><b>Export-control exposure.</b> Re-evaluation of Taiwan shipments; possible fines. Both parties want export bills in the defense bill by year-end.</li>
+        <li><b>Credit and legal.</b> S&amp;P Credit Watch negative (Nov 25), a class action (Nov 18), and the board investigation is still open.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>7. Calendar</h2>
+  <div class="card">
+    <table><thead><tr><th>When</th><th>What</th><th>Why it matters for a call</th></tr></thead><tbody>
+      <tr><td class="num">Mon Dec 7</td><td>Open; any weekend 8-K or news</td><td>Sets the starting price; the calculator's cost estimate depends on it</td></tr>
+      <tr><td class="num">By Wed Dec 9</td><td>10-Q due (end of the 12b-25 extension)</td><td>The big binary: restatement language, related-party disclosures, export contingencies, PwC sign-off. IV should drop after the filing.</td></tr>
+      <tr><td class="num">Open</td><td>Board investigation; S&amp;P Credit Watch</td><td>Either could produce another gap</td></tr>
+      <tr><td class="num">Early 2027</td><td>House hearings with Lutnick and Rubio</td><td>More headline risk for longer-dated calls</td></tr>
+      <tr><td class="num">Feb 17 2027</td><td>Q4 FY27 earnings</td><td>Guidance $126.1–133.9B revenue; inside Jun and Dec 2027 expiries, outside Jan 15</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<section>
+  <h2>8. Before you click buy</h2>
+  <p class="sec-intro">A checklist for a disciplined options trade. It doesn't say whether to buy.</p>
+  <div class="card checks" id="checks">
+    <label><input type="checkbox"><span><b>I can say why my view beats the market's.</b> My expected price is above the "expected price you need" for a reason I can name, not just a hope.</span></label>
+    <label><input type="checkbox"><span><b>The simulation agrees.</b> With the 10-Q jump on, expected P/L is still positive and well outside its standard error.</span></label>
+    <label><input type="checkbox"><span><b>I've decided whether to hold through Dec 9.</b> Short-dated calls carry the 10-Q event premium; a quiet filing crushes it.</span></label>
+    <label><input type="checkbox"><span><b>A total loss is acceptable.</b> The max loss shown above is money I can lose without changing my plans.</span></label>
+    <label><input type="checkbox"><span><b>I've compared alternatives.</b> Shares (no time decay), a call spread (cheaper, capped), or a longer-dated call (less event premium per day).</span></label>
+    <label><input type="checkbox"><span><b>I have an exit plan</b>: a price or date where I take profit or cut the position, written down before the trade.</span></label>
+    <label><input type="checkbox"><span><b>I checked Monday's pre-market</b>: NVDA vs $133.60, SMH vs $432.25, and EDGAR for a weekend 8-K.</span></label>
+    <span id="checkScore">0 of 7 checked</span>
+  </div>
+</section>
+
+<footer>
+  <p><b>Sources.</b> Prices, option quotes and implied vols: Webull (snapshot after Friday's close). Late-filing details: NVIDIA Form 12b-25 (NT 10-Q), filed Dec 4 2026 on <a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm">SEC EDGAR</a>. Consensus aggregates (forward P/E, revision counts): S&amp;P Capital IQ. Hearing coverage: PBS NewsHour, NYT, AP/NBC, Truthout and Reuters reporting, Dec 1–4 2026.</p>
+  <p><b>Not checked.</b> The cause of Friday's sector-wide semis selloff. The −15% on Nov 20 has no single confirmed cause. Webull closes are dividend-adjusted, so older closes differ slightly from quoted prices.</p>
+  <p>This is a research tool, not investment advice. The author isn't a licensed advisor, and nothing here recommends buying or selling anything.</p>
+</footer>
+</div>
+
+<script>
+window.NVDA_DATA = {
+  asOf: "2026-12-04",
+  close: 138.81,
+  afterHours: 133.60,
+  afterHoursLow: 133.28,
+  nov20Low: 124.30,
+  high52: 242.98,
+  r: 0.0375,
+  closes: [
+    ["2026-06-02",221.96],["2026-06-03",213.92],["2026-06-04",218.07],["2026-06-05",204.54],["2026-06-08",208.07],
+    ["2026-06-09",207.63],["2026-06-10",199.88],["2026-06-11",204.31],["2026-06-12",204.63],["2026-06-15",211.87],
+    ["2026-06-16",206.85],["2026-06-17",204.10],["2026-06-18",210.12],["2026-06-22",208.08],["2026-06-23",199.50],
+    ["2026-06-24",198.46],["2026-06-25",195.21],["2026-06-26",192.01],["2026-06-29",194.44],["2026-06-30",199.55],
+    ["2026-07-01",197.04],["2026-07-02",194.30],["2026-07-06",195.02],["2026-07-07",196.40],["2026-07-08",203.57],
+    ["2026-07-09",202.23],["2026-07-10",210.39],["2026-07-13",202.98],["2026-07-14",211.23],["2026-07-15",211.92],
+    ["2026-07-16",206.84],["2026-07-17",202.26],["2026-07-20",202.73],["2026-07-21",206.73],["2026-07-22",211.48],
+    ["2026-07-23",208.19],["2026-07-24",206.28],["2026-07-27",195.98],["2026-07-28",196.48],["2026-07-29",189.49],
+    ["2026-07-30",194.51],["2026-07-31",200.21],["2026-08-03",206.08],["2026-08-04",211.37],["2026-08-05",218.63],
+    ["2026-08-06",218.40],["2026-08-07",223.35],["2026-08-10",216.96],["2026-08-11",216.91],["2026-08-12",223.48],
+    ["2026-08-13",224.69],["2026-08-14",224.55],["2026-08-17",224.40],["2026-08-18",219.14],["2026-08-19",216.97],
+    ["2026-08-20",216.26],["2026-08-21",214.14],["2026-08-24",207.91],["2026-08-25",212.47],["2026-08-26",209.09],
+    ["2026-08-27",227.36],["2026-08-28",216.96],["2026-08-31",220.18],["2026-09-01",216.85],["2026-09-02",223.80],
+    ["2026-09-03",227.83],["2026-09-04",229.74],["2026-09-08",225.12],["2026-09-09",223.06],["2026-09-10",218.01],
+    ["2026-09-11",217.94],["2026-09-14",210.62],["2026-09-15",211.83],["2026-09-16",213.56],["2026-09-17",218.99],
+    ["2026-09-18",221.92],["2026-09-21",227.02],["2026-09-22",228.50],["2026-09-23",225.15],["2026-09-24",224.22],
+    ["2026-09-25",224.71],["2026-09-28",228.49],["2026-09-29",226.85],["2026-09-30",228.02],["2026-10-01",230.49],
+    ["2026-10-02",233.58],["2026-10-05",238.52],["2026-10-06",238.86],["2026-10-07",237.09],["2026-10-08",230.11],
+    ["2026-10-09",228.91],["2026-10-12",225.96],["2026-10-13",228.16],["2026-10-14",220.95],["2026-10-15",216.88],
+    ["2026-10-16",213.79],["2026-10-19",216.74],["2026-10-20",216.12],["2026-10-21",221.62],["2026-10-22",211.87],
+    ["2026-10-23",210.62],["2026-10-26",215.66],["2026-10-27",217.59],["2026-10-28",215.04],["2026-10-29",213.32],
+    ["2026-10-30",204.31],["2026-11-02",201.74],["2026-11-03",206.36],["2026-11-04",199.81],["2026-11-05",181.31],
+    ["2026-11-06",186.34],["2026-11-09",178.38],["2026-11-10",168.62],["2026-11-11",173.45],["2026-11-12",165.92],
+    ["2026-11-13",162.59],["2026-11-16",155.89],["2026-11-17",155.21],["2026-11-18",150.72],["2026-11-19",145.75],
+    ["2026-11-20",125.33],["2026-11-23",164.79],["2026-11-24",155.13],["2026-11-25",149.06],["2026-11-27",150.25],
+    ["2026-11-30",152.31],["2026-12-01",156.42],["2026-12-02",151.72],["2026-12-03",150.57],["2026-12-04",138.81]
+  ],
+  events: [
+    { date: "2026-10-06", label: "52-week high", text: "Intraday high $242.98." },
+    { date: "2026-11-09", label: "Board probe", text: "Nov 8 (weekend): board opens an independent investigation of Huang's relationship with an ex-Megaspeed executive." },
+    { date: "2026-11-12", label: "Huang resigns", text: "Huang steps down as CEO after reports the board was preparing to remove him." },
+    { date: "2026-11-17", label: "Q3 beat", text: "Q3 FY27 EPS $2.70 vs $2.46 consensus; FY28 revenue guidance raised." },
+    { date: "2026-11-20", label: "Low $124.30", text: "Worst close of the year; intraday low $124.30." },
+    { date: "2026-11-23", label: "Reinstated", text: "Board reinstates Huang as CEO and director." },
+    { date: "2026-12-03", label: "Hearings", text: "Dec 1–2 closed-door House interviews; Dec 3 public Senate Banking hearing." },
+    { date: "2026-12-04", label: "Late 10-Q", text: "NT 10-Q: material weaknesses in internal control, export-control and disclosure reviews. 10-Q due by Dec 9." }
+  ],
+  impliedVol: [
+    { label: "Dec 11 (this week)", v: 0.79, note: "Covers the Dec 9 10-Q deadline" },
+    { label: "Dec 18", v: 0.72 },
+    { label: "Jan 15 2027", v: 0.58 },
+    { label: "Jun 17 2027", v: 0.50 },
+    { label: "Dec 17 2027", v: 0.47 }
+  ],
+  realizedVol: [
+    { label: "Last 10 days", v: 1.77 },
+    { label: "Last 20 days", v: 1.27 },
+    { label: "Last 60 days", v: 0.79 },
+    { label: "Last 120 days", v: 0.63 },
+    { label: "Last year", v: 0.50 }
+  ],
+  // ask = Friday-close ask; iv = Webull implied vol; expiry = YYYY-MM-DD
+  calls: [
+    { id: "D11-135", label: "Dec 11 2026 $135 call", expiry: "2026-12-11", strike: 135, ask: 8.20, iv: 0.7875 },
+    { id: "D11-140", label: "Dec 11 2026 $140 call", expiry: "2026-12-11", strike: 140, ask: 5.45, iv: 0.7686 },
+    { id: "D18-135", label: "Dec 18 2026 $135 call", expiry: "2026-12-18", strike: 135, ask: 9.95, iv: 0.7239 },
+    { id: "J15-140", label: "Jan 15 2027 $140 call", expiry: "2027-01-15", strike: 140, ask: 10.70, iv: 0.58 },
+    { id: "J15-150", label: "Jan 15 2027 $150 call", expiry: "2027-01-15", strike: 150, ask: 6.90, iv: 0.57 },
+    { id: "J15-160", label: "Jan 15 2027 $160 call", expiry: "2027-01-15", strike: 160, ask: 4.15, iv: 0.57 },
+    { id: "U17-160", label: "Jun 17 2027 $160 call", expiry: "2027-06-17", strike: 160, ask: 13.95, iv: 0.50 },
+    { id: "U17-180", label: "Jun 17 2027 $180 call", expiry: "2027-06-17", strike: 180, ask: 8.65, iv: 0.49 },
+    { id: "Z17-160", label: "Dec 17 2027 $160 call", expiry: "2027-12-17", strike: 160, ask: 21.70, iv: 0.47 },
+    { id: "Z17-200", label: "Dec 17 2027 $200 call", expiry: "2027-12-17", strike: 200, ask: 11.30, iv: 0.46 }
+  ]
+};
+</script>
+<script>
+(() => {
+const D = window.NVDA_DATA;
+if (!D) { document.querySelectorAll(".chart").forEach(c => c.textContent = "Chart data failed to load."); return; }
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const css = n => `var(${n})`;  // colors stay CSS variables, so pre-rendered SVG follows the theme
+const fmt$ = (v, d = 2) => (v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn$ = (v, d = 0) => (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+const spct = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%";
+const dateLabel = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const dateLabelY = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) { const v = String(attrs[k]); if ((k === "fill" || k === "stroke") && v.startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e); return e;
+}
+const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; };
+
+// ---------- math ----------
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); }
+const N = x => 0.5 * (1 + erf(x / Math.SQRT2));
+function bsCall(S, K, T, r, v) { if (T <= 0) return Math.max(S - K, 0); const sq = v * Math.sqrt(T); const d1 = (Math.log(S / K) + (r + v * v / 2) * T) / sq; return S * N(d1) - K * Math.exp(-r * T) * N(d1 - sq); }
+function expPayoff(M, K, T, v) { const sq = v * Math.sqrt(T); const d1 = (Math.log(M / K) + sq * sq / 2) / sq; return M * N(d1) - K * N(d1 - sq); }
+function probAbove(M, X, T, v) { const sq = v * Math.sqrt(T); return N((Math.log(M / X) - sq * sq / 2) / sq); }
+function lnPdf(x, M, T, v) { const sq = v * Math.sqrt(T); const mu = Math.log(M) - sq * sq / 2; return Math.exp(-((Math.log(x) - mu) ** 2) / (2 * sq * sq)) / (x * sq * Math.sqrt(2 * Math.PI)); }
+function niceTicks(lo, hi, n) {
+  const raw = (hi - lo) / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 2.25 ? 2 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * p;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); return out;
+}
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DAY = 86400000;
+const FRI_CLOSE = Date.UTC(2026, 11, 4, 21, 0), MON_OPEN = Date.UTC(2026, 11, 7, 14, 30);
+const expMs = s => Date.parse(s + "T21:00:00Z");
+const HOLIDAYS = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
+function tradingDays(fromIso, toIso) { const out = []; for (let t = Date.parse(fromIso + "T12:00:00Z"); t <= Date.parse(toIso + "T12:00:00Z"); t += DAY) { const d = new Date(t), iso = d.toISOString().slice(0, 10), wd = d.getUTCDay(); if (wd && wd < 6 && !HOLIDAYS.has(iso)) out.push(iso); } return out; }
+
+// ---------- interactive chart engine ----------
+// makeChart(container, spec): SVG chart with a zoomable x axis.
+//   spec.full [x0,x1], spec.height (number|fn), spec.margin {l,r,t,b}, spec.clipPlot (clip marks to the plot box; default clips x only)
+//   spec.xTicks(a,b,w) -> [{v,l}] (optional; default nice numbers formatted by spec.xFormat)
+//   spec.draw(ctx): draw into ctx.g (clipped to the plot) and ctx.top (labels); ctx.yAxis(lo,hi,fmt) returns a y scale
+//   spec.hover(ctx, xValue) -> {x, html, dot:{y,color}} for the crosshair tooltip (optional)
+//   ctx.tip(node, html): any mark with a tip shows it on hover (events, bars, dots, reference lines)
+// Drag across the plot to zoom; Zoom out steps back; double-click resets.
+const charts = [];
+function tipFor(container) { let t = container.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; container.appendChild(t); } t.style.display = "none"; return t; }
+function placeTip(t, container, x, y) { t.style.display = "block"; const cw = container.clientWidth, tw = t.offsetWidth, th = t.offsetHeight; let left = x + 14; if (left + tw > cw) left = x - tw - 14; let top = y - 10; if (top + th > container.clientHeight + 40) top = container.clientHeight + 40 - th; t.style.left = Math.max(0, left) + "px"; t.style.top = Math.max(-10, top) + "px"; }
+function makeChart(container, spec) {
+  const uid = "c" + charts.length;
+  let tools = container.previousElementSibling;
+  if (!tools || !tools.classList.contains("chart-tools")) { tools = document.createElement("div"); tools.className = "chart-tools"; container.before(tools); }
+  tools.innerHTML = `<span class="hint">${spec.hint || "Hover for details · drag across the chart to zoom · double-click to reset"}</span><button type="button" class="zoom-out" hidden><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button>`;
+  const btn = tools.querySelector(".zoom-out"), zl = tools.querySelector(".zl");
+  const tip = tipFor(container);
+  const st = { zoom: null, stack: [], ctx: null, drag: null };
+  function render() {
+    container.querySelectorAll("svg").forEach(s => s.remove());
+    tip.style.display = "none";
+    const w = Math.max(300, container.clientWidth); api.lastW = container.clientWidth; const h = typeof spec.height === "function" ? spec.height() : spec.height, m = spec.margin;
+    const [a, b] = st.zoom || spec.full;
+    const s = el("svg", { viewBox: `0 0 ${w} ${h}`, height: h, role: "img", "aria-label": spec.label || "" });
+    container.prepend(s);
+    const x = v => m.l + (v - a) / (b - a) * (w - m.l - m.r);
+    const xinv = px => a + (px - m.l) / (w - m.l - m.r) * (b - a);
+    const cp = el("clipPath", { id: uid + "clip" }, el("defs", {}, s)); el("rect", spec.clipPlot ? { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b } : { x: m.l, y: 0, width: w - m.l - m.r, height: h }, cp);
+    const grid = el("g", {}, s);
+    el("rect", { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, fill: "transparent" }, s);
+    const g = el("g", { "clip-path": `url(#${uid}clip)` }, s);
+    const top = el("g", {}, s);
+    const ctx = { s, w, h, m, a, b, x, xinv, g, top, grid, tips: [],
+      tip(node, html) { node.setAttribute("data-tip", ctx.tips.push(html) - 1); return node; },
+      yAxis(lo, hi, fmt, n = 5) {
+        const y = v => m.t + (1 - (v - lo) / (hi - lo)) * (h - m.t - m.b);
+        niceTicks(lo, hi, n).forEach(v => { el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: css("--grid") }, grid); if (fmt) txt(grid, m.l - 8, y(v) + 4, fmt(v), { "text-anchor": "end" }); });
+        ctx.y = y; return y;
+      } };
+    const ticks = spec.xTicks ? spec.xTicks(a, b, w) : niceTicks(a, b, Math.max(3, Math.floor((w - m.l - m.r) / 90))).map(v => ({ v, l: (spec.xFormat || String)(v) }));
+    ticks.forEach(t => { if (t.v < a || t.v > b) return; if (!spec.noXGrid) el("line", { x1: x(t.v), x2: x(t.v), y1: m.t, y2: h - m.b, stroke: css("--grid") }, grid); txt(grid, x(t.v), h - 8, t.l, { "text-anchor": "middle" }); });
+    spec.draw(ctx);
+    st.cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, s);
+    st.dot = el("circle", { r: 5, stroke: css("--surface"), "stroke-width": 2, visibility: "hidden", "pointer-events": "none" }, s);
+    st.sel = el("rect", { y: m.t, height: h - m.t - m.b, fill: css("--s1"), opacity: 0.14, visibility: "hidden", "pointer-events": "none" }, s);
+    st.ctx = ctx;
+    btn.hidden = !st.zoom; zl.textContent = st.zoom && spec.zoomLabel ? spec.zoomLabel(a, b) : "";
+    bind(s);
+  }
+  function hide() { tip.style.display = "none"; if (st.cross) { st.cross.setAttribute("visibility", "hidden"); st.dot.setAttribute("visibility", "hidden"); } }
+  function pos(e, s) { const r = s.getBoundingClientRect(), c = st.ctx; return { x: (e.clientX - r.left) * (c.w / r.width), y: (e.clientY - r.top) * (c.h / r.height), sx: r.width / c.w, sy: r.height / c.h }; }
+  function hover(e, p) {
+    const c = st.ctx, t = e.target.closest && e.target.closest("[data-tip]");
+    if (t && c.tips[+t.getAttribute("data-tip")] != null) { st.cross.setAttribute("visibility", "hidden"); st.dot.setAttribute("visibility", "hidden"); tip.innerHTML = c.tips[+t.getAttribute("data-tip")]; placeTip(tip, container, p.x * p.sx, p.y * p.sy); return; }
+    if (!spec.hover || p.x < c.m.l || p.x > c.w - c.m.r) { hide(); return; }
+    const r = spec.hover(c, c.xinv(p.x)); if (!r) { hide(); return; }
+    const cx = r.x != null ? c.x(r.x) : p.x;
+    st.cross.setAttribute("x1", cx); st.cross.setAttribute("x2", cx); st.cross.setAttribute("visibility", "visible");
+    if (r.dot) { st.dot.setAttribute("cx", cx); st.dot.setAttribute("cy", r.dot.y); st.dot.style.fill = r.dot.color || css("--s1"); st.dot.setAttribute("visibility", "visible"); } else st.dot.setAttribute("visibility", "hidden");
+    tip.innerHTML = r.html; placeTip(tip, container, cx * p.sx, (r.dot ? r.dot.y : p.y) * p.sy);
+  }
+  function bind(s) {
+    s.addEventListener("pointerdown", e => { if (e.button !== 0) return; const p = pos(e, s), c = st.ctx; if (p.x < c.m.l || p.x > c.w - c.m.r) return; st.drag = { x0: p.x }; try { s.setPointerCapture(e.pointerId); } catch {} });
+    s.addEventListener("pointermove", e => {
+      const p = pos(e, s), c = st.ctx;
+      if (st.drag) { const x0 = Math.max(c.m.l, Math.min(st.drag.x0, p.x)), x1 = Math.min(c.w - c.m.r, Math.max(st.drag.x0, p.x)); st.sel.setAttribute("x", x0); st.sel.setAttribute("width", x1 - x0); st.sel.setAttribute("visibility", x1 - x0 > 3 ? "visible" : "hidden"); hide(); return; }
+      hover(e, p);
+    });
+    s.addEventListener("pointerup", e => {
+      if (!st.drag) return; const p = pos(e, s), c = st.ctx, x0 = st.drag.x0; st.drag = null; st.sel.setAttribute("visibility", "hidden");
+      if (Math.abs(p.x - x0) < 6) { hover(e, p); return; }
+      const [f0, f1] = spec.full; let v0 = Math.max(f0, c.xinv(Math.min(x0, p.x))), v1 = Math.min(f1, c.xinv(Math.max(x0, p.x)));
+      const minSpan = spec.minSpan || (f1 - f0) / 200; if (v1 - v0 < minSpan) { const mid = (v0 + v1) / 2; v0 = mid - minSpan / 2; v1 = mid + minSpan / 2; }
+      st.stack.push(st.zoom); st.zoom = [v0, v1]; render();
+    });
+    s.addEventListener("pointerleave", () => { if (!st.drag) hide(); });
+    s.addEventListener("dblclick", () => api.reset());
+  }
+  btn.addEventListener("click", () => { st.zoom = st.stack.pop() || null; render(); });
+  const api = { container, lastW: 0, render, reset() { st.zoom = null; st.stack = []; render(); }, setFull(f) { spec.full = f; st.zoom = null; st.stack = []; render(); }, spec };
+  charts.push(api); render(); return api;
+}
+
+// ---------- 1. price ----------
+const P = D.closes, nP = P.length, AHX = nP - 1 + 1.4;
+const idxOf = Object.fromEntries(P.map((p, i) => [p[0], i]));
+const clampI = i => Math.max(0, Math.min(nP - 1, i));
+const evTip = (e, k) => { const i = idxOf[e.date], ch = i > 0 ? P[i][1] / P[i - 1][1] - 1 : 0; return `<div class="d">Event ${k + 1} · ${dateLabelY(e.date)}</div><div class="r"><span>Close</span><b>${fmt$(P[i][1])}</b></div><div class="r"><span>Day</span><b>${spct(ch)}</b></div><div class="t"><b>${e.label}.</b> ${e.text}</div>`; };
+(function eventTable() { const tb = document.querySelector("#evTable tbody"); tb.innerHTML = ""; D.events.forEach((e, k) => { const i = idxOf[e.date], ch = i > 0 ? P[i][1] / P[i - 1][1] - 1 : 0; const tr = document.createElement("tr"); tr.innerHTML = `<td>${k + 1}</td><td>${dateLabel(e.date)}</td><td class="n">${fmt$(P[i][1])}</td><td class="n">${spct(ch)}</td><td><b>${e.label}.</b> ${e.text}</td>`; tb.appendChild(tr); }); })();
+makeChart($("price"), {
+  label: "NVDA daily close with events", height: 350, margin: { l: 50, r: 104, t: 34, b: 26 }, full: [-0.5, nP - 1 + 2.4], minSpan: 4,
+  xTicks(a, b, w) {
+    const out = [];
+    if (b - a > 70) { let last = ""; P.forEach((p, i) => { const mo = p[0].slice(0, 7); if (mo !== last) { last = mo; out.push({ v: i, l: new Date(p[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) }); } }); }
+    else { const step = Math.max(1, Math.ceil((b - a) / Math.max(3, (w - 160) / 74))); for (let i = Math.max(0, Math.ceil(a)); i <= Math.min(nP - 1, b); i += step) out.push({ v: i, l: dateLabel(P[i][0]) }); }
+    return out;
+  },
+  zoomLabel: (a, b) => `${dateLabel(P[clampI(Math.ceil(a))][0])} – ${b > nP - 0.5 ? "after hours" : dateLabel(P[clampI(Math.floor(b))][0])}`,
+  draw(c) {
+    const i0 = clampI(Math.floor(c.a)), i1 = clampI(Math.ceil(c.b));
+    const vals = P.slice(i0, i1 + 1).map(p => p[1]); if (c.b >= nP - 1) vals.push(D.afterHours);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(2, (hi - lo) * 0.1); lo -= pad; hi += pad * 1.8;
+    const y = c.yAxis(lo, hi, v => "$" + v.toFixed(0));
+    if (D.nov20Low > lo && D.nov20Low < hi) {
+      el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: y(D.nov20Low), y2: y(D.nov20Low), stroke: css("--ref"), "stroke-dasharray": "4 4" }, c.g);
+      c.tip(txt(c.top, c.w - c.m.r + 6, y(D.nov20Low) + 4, "$124.30 low"), `<div class="d">Nov 20 2026, intraday</div><div class="r"><span>Low</span><b>$124.30</b></div><div class="t">The year's low so far. Path A on Monday would retest it.</div>`);
+    }
+    el("path", { d: P.map((p, i) => (i ? "L" : "M") + c.x(i).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, c.g);
+    el("line", { x1: c.x(nP - 1), y1: y(D.close), x2: c.x(AHX), y2: y(D.afterHours), stroke: css("--s1"), "stroke-width": 1.5, "stroke-dasharray": "2 3" }, c.g);
+    const ahTip = `<div class="d">Fri Dec 4, after hours to 8 pm ET</div><div class="r"><span>Last</span><b>$133.60</b></div><div class="r"><span>vs close</span><b>−3.8%</b></div><div class="r"><span>AH low</span><b>$133.28</b></div><div class="t">16.3M shares traded after hours.</div>`;
+    c.tip(el("circle", { cx: c.x(AHX), cy: y(D.afterHours), r: 5, fill: css("--surface"), stroke: css("--s1"), "stroke-width": 2 }, c.g), ahTip);
+    if (c.x(AHX) <= c.w - c.m.r + 1) { c.tip(txt(c.top, c.x(AHX) + 9, y(D.afterHours) + 4, "AH $133.60", { class: "strong" }), ahTip); txt(c.top, Math.min(c.x(nP - 1), c.w - c.m.r) + 6, y(D.close) - 9, "$138.81", { class: "lbl" }); }
+    D.events.forEach((e, k) => {
+      const i = idxOf[e.date]; if (i === undefined || i < c.a - 0.5 || i > c.b + 0.5) return;
+      const cx = c.x(i), cy = y(P[i][1]), up = k % 2 === 0, by = up ? cy - 24 : cy + 24;
+      const gr = el("g", {}, c.g);
+      el("line", { x1: cx, x2: cx, y1: cy, y2: up ? by + 8 : by - 8, stroke: css("--ink-3"), "stroke-width": 1 }, gr);
+      el("circle", { cx, cy, r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, gr);
+      el("circle", { cx, cy: by, r: 8.5, fill: css("--surface"), stroke: css("--ink-3") }, gr);
+      txt(gr, cx, by + 3.5, String(k + 1), { "text-anchor": "middle", class: "strong", style: "font-size:10px" });
+      el("rect", { x: cx - 12, y: Math.min(cy, by) - 12, width: 24, height: Math.abs(by - cy) + 24, fill: "transparent" }, gr);
+      c.tip(gr, evTip(e, k));
+    });
+  },
+  hover(c, xv) {
+    if (xv > nP - 1 + 0.7) return { x: AHX, dot: { y: c.y(D.afterHours) }, html: `<div class="d">Fri Dec 4, after hours</div><div class="r"><span>Last</span><b>$133.60</b></div><div class="r"><span>vs close</span><b>−3.8%</b></div>` };
+    const i = clampI(Math.round(xv)), v = P[i][1], ch = i > 0 ? v / P[i - 1][1] - 1 : null, ev = D.events.findIndex(e => e.date === P[i][0]);
+    const fromHigh = v / Math.max(...P.slice(0, i + 1).map(p => p[1])) - 1;
+    return { x: i, dot: { y: c.y(v) }, html: `<div class="d">${dateLabelY(P[i][0])}</div><div class="r"><span>Close</span><b>${fmt$(v)}</b></div>` + (ch !== null ? `<div class="r"><span>Day</span><b>${spct(ch)}</b></div>` : "") + `<div class="r"><span>From high so far</span><b>${spct(fromHigh)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(D.afterHours / v - 1)}</b></div>` + (ev >= 0 ? `<div class="t"><b>Event ${ev + 1}: ${D.events[ev].label}.</b> ${D.events[ev].text}</div>` : "") };
+  }
+});
+
+// ---------- 2. scenarios ----------
+const SC = [
+  { name: "A. Keeps falling", lo: 125, hi: 131, col: "--s2", drive: "Bad weekend headlines (investigation leaks, a Lutnick subpoena, export bill in the defense bill); semis keep selling", watch: "Does the $124.30 Nov 20 low hold?" },
+  { name: "B. Waits for 10-Q", lo: 131, hi: 137, col: "--ref", drive: "No news; holders sit tight until the filing", watch: "Volume vs Friday's 346M shares; IV stays near 75–80%" },
+  { name: "C. Relief bounce", lo: 137, hi: 143, col: "--s1", drive: "Semis rebound, bargain hunters, or Nvidia says the 10-Q is on track", watch: "Does it get back to the $138.81 close? Does SMH confirm?" }
+];
+let scenVol = 0.79;
+const sd1 = () => scenVol / Math.sqrt(252);
+const pBelow = p => N(Math.log(p / D.afterHours) / sd1() + sd1() / 2);   // lognormal, mean = AH price
+function scenNote() {
+  const pa = pBelow(125), pc = 1 - pBelow(143);
+  $("scenNote").textContent = `At ${Math.round(scenVol * 100)}% vol a typical day is ±${(sd1() * 100).toFixed(1)}%. Chance the open is below $125: ${pct(pa)}; above $143: ${pct(pc)}; inside the three paths: ${pct(1 - pa - pc)}.`;
+  $("scenTable").innerHTML = SC.map(s => `<tr><td>${s.name}</td><td class="n">$${s.lo}–${s.hi}</td><td class="n">${pct(pBelow(s.hi) - pBelow(s.lo))}</td><td>${s.drive}</td><td>${s.watch}</td></tr>`).join("") +
+    `<tr><td>Below all paths</td><td class="n">&lt; $125</td><td class="n">${pct(pa)}</td><td colspan="2">Retest or break of the Nov 20 low</td></tr><tr><td>Above all paths</td><td class="n">&gt; $143</td><td class="n">${pct(pc)}</td><td colspan="2">Needs weekend news</td></tr>`;
+}
+const scenChart = makeChart($("scen"), {
+  label: "Monday open scenarios with probabilities", height: 34 + 6 * 30 + 26, margin: { l: 150, r: 56, t: 34, b: 26 }, full: [108, 162], minSpan: 2,
+  xFormat: v => "$" + v, zoomLabel: (a, b) => `$${a.toFixed(1)}–${b.toFixed(1)}`,
+  draw(c) {
+    const s = sd1(), A = D.afterHours, q = z => A * Math.exp(z * s - s * s / 2);
+    const rows = [
+      { name: "±2σ one day", lo: q(-2), hi: q(2), band: true, text: "About 95% of one-day moves." },
+      { name: "±1σ one day", lo: q(-1), hi: q(1), band: true, text: "About 68% of one-day moves." },
+      { name: "Move by Dec 11", lo: 121.2, hi: 146.0, band: true, text: "From the Dec 11 $135 straddle (≈$12.40, ±9%). Covers the 10-Q deadline; fixed, not tied to the vol switch." },
+      ...SC
+    ];
+    rows.forEach((r, i) => {
+      const yy = c.m.t + i * 30 + 6, bh = r.band ? 18 : 14, by = yy + (18 - bh) / 2;
+      txt(c.top, c.m.l - 10, yy + 13, r.name, { "text-anchor": "end", class: "lbl" });
+      const prob = r.band ? null : pBelow(r.hi) - pBelow(r.lo);
+      const bar = el("rect", { x: c.x(r.lo), y: by, width: Math.max(1, c.x(r.hi) - c.x(r.lo)), height: bh, rx: 4, fill: r.band ? css("--band") : css(r.col) }, c.g);
+      txt(c.g, c.x(r.lo) - 4, yy + 13, "$" + r.lo.toFixed(r.band ? 1 : 0), { "text-anchor": "end" });
+      txt(c.g, c.x(r.hi) + 4, yy + 13, "$" + r.hi.toFixed(r.band ? 1 : 0));
+      if (prob !== null) txt(c.top, c.w - c.m.r + 8, yy + 13, pct(prob), { class: "strong" });
+      c.tip(bar, `<div class="d">${r.name}</div><div class="r"><span>Range</span><b>$${r.lo.toFixed(1)}–${r.hi.toFixed(1)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(r.lo / A - 1)} to ${spct(r.hi / A - 1)}</b></div>` + (prob !== null ? `<div class="r"><span>Probability at ${Math.round(scenVol * 100)}% vol</span><b>${pct(prob, 1)}</b></div><div class="t">${r.drive}</div><div class="t">Watch: ${r.watch}</div>` : `<div class="t">${r.text}</div>`));
+    });
+    [{ v: D.afterHours, l: "AH $133.60", strong: true, t: "Friday's last after-hours trade. All probabilities are centered here." },
+     { v: D.close, l: "Fri close", t: "$138.81 regular-session close." },
+     { v: D.nov20Low, l: "Nov 20 low", t: "$124.30 intraday low on Nov 20." }].forEach(rf => {
+      const xx = c.x(rf.v); if (rf.v < c.a || rf.v > c.b) return;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 8, y2: c.h - c.m.b, stroke: rf.strong ? css("--ink") : css("--ref"), "stroke-width": rf.strong ? 1.5 : 1, "stroke-dasharray": rf.strong ? "" : "4 4" }, c.g);
+      const hitTip = `<div class="d">${rf.l}</div><div class="r"><span>Price</span><b>${fmt$(rf.v)}</b></div><div class="r"><span>Chance open is below</span><b>${pct(pBelow(rf.v), 1)}</b></div><div class="t">${rf.t}</div>`;
+      c.tip(txt(c.top, xx, c.m.t - 14, rf.l, { "text-anchor": "middle", class: rf.strong ? "strong" : "lbl" }), hitTip);
+    });
+  },
+  hover(c, p) {
+    const b = pBelow(p);
+    return { x: p, html: `<div class="d">Monday open at ${fmt$(p)}</div><div class="r"><span>Chance below</span><b>${pct(b, 1)}</b></div><div class="r"><span>Chance above</span><b>${pct(1 - b, 1)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(p / D.afterHours - 1)}</b></div><div class="t">Lognormal one-day move at ${Math.round(scenVol * 100)}% vol.</div>` };
+  }
+});
+scenNote();
+document.querySelectorAll("#scenVolSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#scenVolSeg button").forEach(x => x.setAttribute("aria-pressed", x === btn));
+  scenVol = +btn.dataset.v; scenNote(); scenChart.render();
+}));
+
+// ---------- 3. vol ----------
+(function volTable() { $("volTable").querySelector("tbody").innerHTML = [...D.impliedVol.map(r => ["Implied: " + r.label, r.v]), ...D.realizedVol.map(r => ["Realized: " + r.label, r.v])].map(([l, v]) => `<tr><td>${l}</td><td class="n">${Math.round(v * 100)}%</td><td class="n">±${(v / Math.sqrt(252) * 100).toFixed(1)}%</td></tr>`).join(""); })();
+makeChart($("vol"), {
+  label: "Implied vs realized volatility", height: () => 8 + (D.impliedVol.length + D.realizedVol.length + 2) * 24 + 26, margin: { l: 150, r: 46, t: 8, b: 26 }, full: [0, 1.9], minSpan: 0.05,
+  xFormat: v => Math.round(v * 100) + "%", zoomLabel: (a, b) => `${Math.round(a * 100)}–${Math.round(b * 100)}%`,
+  draw(c) {
+    let row = 0;
+    [{ title: "Implied, by expiry", rows: D.impliedVol, col: "--s1", kind: "Implied" }, { title: "Realized, by window", rows: D.realizedVol, col: "--s2", kind: "Realized" }].forEach(g => {
+      txt(c.top, 0, c.m.t + row * 24 + 16, g.title, { class: "strong", style: "font-family:var(--font-body);font-size:12px" }); row++;
+      g.rows.forEach(r => {
+        const yy = c.m.t + row * 24 + 12;
+        txt(c.top, c.m.l - 10, yy + 4, r.label, { "text-anchor": "end", class: "lbl" });
+        el("line", { x1: c.x(0), x2: c.x(r.v), y1: yy, y2: yy, stroke: css(g.col), "stroke-width": 2, opacity: 0.35 }, c.g);
+        const gr = el("g", {}, c.g);
+        el("circle", { cx: c.x(r.v), cy: yy, r: 6, fill: css(g.col), stroke: css("--surface"), "stroke-width": 2 }, gr);
+        txt(gr, c.x(r.v) + 10, yy + 4, Math.round(r.v * 100) + "%", { class: "strong" });
+        el("rect", { x: c.x(r.v) - 10, y: yy - 11, width: 50, height: 22, fill: "transparent" }, gr);
+        c.tip(gr, `<div class="d">${g.kind} volatility</div><div class="r"><span>${r.label}</span><b>${Math.round(r.v * 100)}%</b></div><div class="r"><span>Typical day</span><b>±${(r.v / Math.sqrt(252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical week</span><b>±${(r.v * Math.sqrt(5 / 252) * 100).toFixed(1)}%</b></div><div class="r"><span>vs this week's IV</span><b>${r.v >= 0.79 ? "+" : "−"}${Math.abs(Math.round((r.v - 0.79) * 100))} pts</b></div>${r.note ? `<div class="t">${r.note}</div>` : ""}`);
+        row++;
+      });
+    });
+  },
+  hover(c, v) { if (v < 0) return null; return { x: v, html: `<div class="d">At ${Math.round(v * 100)}% annualized vol</div><div class="r"><span>Typical day</span><b>±${(v / Math.sqrt(252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical week</span><b>±${(v * Math.sqrt(5 / 252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical month</span><b>±${(v * Math.sqrt(21 / 252) * 100).toFixed(1)}%</b></div>` }; }
+});
+
+// ---------- 4. calculator ----------
+const sel = $("contract"), spotIn = $("spot"), tgt = $("target"), vol = $("myVol"), qty = $("qty");
+if (!sel.options.length) D.calls.forEach(cl => { const o = document.createElement("option"); o.value = cl.id; o.textContent = cl.label; sel.appendChild(o); });
+sel.value = sel.querySelector("option[selected]")?.value || "J15-140";
+let st = {};
+const Q = () => Math.max(1, Math.round(+qty.value || 1));
+let distChart = null, fanChart = null, histChart = null;
+function setup(resetViews) {
+  const cl = D.calls.find(c => c.id === sel.value), S = +spotIn.value || D.afterHours;
+  const Tfri = (expMs(cl.expiry) - FRI_CLOSE) / (365 * DAY), Tmon = (expMs(cl.expiry) - MON_OPEN) / (365 * DAY);
+  const prem = Math.max(0.05, cl.ask + bsCall(S, cl.strike, Tmon, D.r, cl.iv) - bsCall(D.close, cl.strike, Tfri, D.r, cl.iv));
+  st = { contract: cl, T: Tmon, prem, fwd: S * Math.exp(D.r * Tmon), S };
+  [...sel.options].forEach(o => o.toggleAttribute("selected", o.value === sel.value));
+  $("cInfo").textContent = `Fri ask ${fmt$(cl.ask)} · IV ${Math.round(cl.iv * 100)}% · ${Math.round(Tmon * 365)} days from Monday`;
+  tgt.min = Math.round(S * 0.4); tgt.max = Math.round(S * (cl.expiry > "2027-03" ? 2.6 : 1.8));
+  if (resetViews) { tgt.value = st.fwd.toFixed(1); vol.value = Math.round(cl.iv * 100); }
+  const vmax = Math.max(cl.iv, 1.0) * Math.sqrt(Tmon);
+  st.fullDist = [Math.max(1, S * Math.exp(-2.8 * vmax)), S * Math.exp(2.8 * vmax)];
+  compute(true);
+}
+function needPrice(prem, K, T, v, S) { let a = S * 0.2, b = S * 8; for (let k = 0; k < 70; k++) { const mid = (a + b) / 2; if (expPayoff(mid, K, T, v) > prem) b = mid; else a = mid; } return (a + b) / 2; }
+function compute(newContract) {
+  const { contract: cl, T, prem, fwd, S } = st, M = +tgt.value, v = +vol.value / 100, q = Q();
+  $("targetOut").textContent = `${fmt$(M)} (${spct(M / S - 1, 0)})`; $("myVolOut").textContent = vol.value + "%";
+  tgt.setAttribute("value", tgt.value); vol.setAttribute("value", vol.value);
+  const be = cl.strike + prem, pm = probAbove(fwd, be, T, cl.iv), py = probAbove(M, be, T, v), ev = (expPayoff(M, cl.strike, T, v) - prem) * 100 * q;
+  const need = needPrice(prem, cl.strike, T, v, S), needAnn = Math.log(need / S) / T;
+  st.be = be; st.need = need; st.cfP = py; st.cfEV = ev;
+  $("oCost").textContent = fmt$(prem * 100 * q, 0); $("oPrem").textContent = `${fmt$(prem)}/share × 100 × ${q}`;
+  $("oBE").textContent = fmt$(be); $("oBEpct").textContent = `${spct(be / S - 1)} from ${fmt$(S)}`;
+  $("oMax").textContent = "−" + fmt$(prem * 100 * q, 0); $("oPm").textContent = pct(pm); $("oPy").textContent = pct(py);
+  $("oPyS").textContent = `mean ${fmt$(M, 0)}, vol ${vol.value}%`;
+  $("oEV").textContent = sgn$(ev); $("oEVs").textContent = `${(ev / (prem * 100 * q) * 100).toFixed(0)}% of cost, undiscounted`;
+  const gap = M / need - 1, badge = gap > 0.03 ? ["good", "✓", "Your view clears the bar"] : gap > -0.03 ? ["warn", "≈", "About break-even"] : ["crit", "✕", "Your view doesn't pay for the premium"];
+  $("verdict").innerHTML = `<span class="badge ${badge[0]}">${badge[1]} ${badge[2]}</span> At ${vol.value}% vol you need NVDA to average about <b class="num">${fmt$(need)}</b> at expiry (${spct(needAnn, 0)} a year from ${fmt$(S)}) just to break even on average. The market prices it at ${fmt$(fwd)} (+3.75% a year).`;
+  if (distChart) { if (newContract) distChart.setFull(st.fullDist); else distChart.render(); }
+  scheduleMC();
+}
+
+// ---------- 5. Monte Carlo ----------
+const logRets = P.slice(1).map((p, i) => Math.log(p[1] / P[i][1]));
+let mcSeed = 20261207, mcModel = "ln", mc = null, mcTimer = null;
+function scheduleMC() { clearTimeout(mcTimer); mcTimer = setTimeout(runMC, 120); }
+function simulate() {
+  const cl = st.contract, S0 = st.S, M = +tgt.value, n = +$("mcN").value, jump = +$("mcJump").value / 100;
+  const dates = tradingDays("2026-12-07", cl.expiry), steps = dates.length, jIdx = dates.indexOf("2026-12-09");
+  const rnd = mulberry32(mcSeed); let spare = null;
+  const gauss = () => { if (spare !== null) { const s = spare; spare = null; return s; } let u = 0; while (u === 0) u = rnd(); const v = rnd(), r = Math.sqrt(-2 * Math.log(u)); spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v); };
+  let boot = null, sd = 0, mu;
+  if (mcModel === "ln") { sd = +$("mcVol").value / 100 / Math.sqrt(252); mu = Math.log(M / S0) / steps - sd * sd / 2; }
+  else { const w = mcModel === "b60" ? 60 : logRets.length, r = logRets.slice(-w), m0 = r.reduce((a, b) => a + b, 0) / r.length; boot = r.map(x => x - m0); const adj = Math.log(boot.reduce((a, b) => a + Math.exp(b), 0) / boot.length); mu = Math.log(M / S0) / steps - adj; }
+  const every = Math.max(1, Math.ceil(steps / 120)), cps = [0];
+  for (let s = every; s < steps; s += every) cps.push(s); if (cps[cps.length - 1] !== steps) cps.push(steps);
+  const x = new Float64Array(n).fill(Math.log(S0)), tmp = new Float64Array(n), pcts = [], samples = Array.from({ length: 16 }, () => []);
+  const record = s => { for (let p = 0; p < n; p++) tmp[p] = Math.exp(x[p]); const above = tmp.reduce((a, v) => a + (v > st.be ? 1 : 0), 0); for (let k = 0; k < 16; k++) samples[k].push(tmp[k]); tmp.sort(); const at = q => tmp[Math.min(n - 1, Math.floor(q * n))]; pcts.push({ s, p5: at(0.05), p25: at(0.25), p50: at(0.5), p75: at(0.75), p95: at(0.95), above: above / n }); };
+  record(0); let ci = 1;
+  for (let s = 1; s <= steps; s++) {
+    const isJ = s - 1 === jIdx && jump > 0;
+    for (let p = 0; p < n; p++) { let inc = boot ? mu + boot[Math.floor(rnd() * boot.length)] : mu + sd * gauss(); if (isJ) inc += -jump * jump / 2 + jump * gauss(); x[p] += inc; }
+    if (s === cps[ci]) { record(s); ci++; }
+  }
+  const prem = st.prem, q = Q(), pl = new Float64Array(n); let sum = 0, sum2 = 0, win = 0, zero = 0;
+  for (let p = 0; p < n; p++) { const ST = Math.exp(x[p]), v = (Math.max(ST - cl.strike, 0) - prem) * 100 * q; pl[p] = v; sum += v; sum2 += v * v; if (v > 0) win++; if (ST <= cl.strike) zero++; }
+  const mean = sum / n, sdv = Math.sqrt(Math.max(0, sum2 / n - mean * mean)); pl.sort();
+  return { dates, steps, jIdx, cps, pcts, samples, pl, mean, se: sdv / Math.sqrt(n), pWin: win / n, pZero: zero / n, n, q, prem, cost: prem * 100 * q, at: qq => pl[Math.min(n - 1, Math.floor(qq * n))] };
+}
+function runMC() {
+  if (!st.contract || !fanChart) return;
+  mc = simulate();
+  const jumpOn = mc.jIdx >= 0 && +$("mcJump").value > 0;
+  $("mPp").textContent = pct(mc.pWin, 1); $("mPpS").textContent = `closed form, no jump: ${pct(st.cfP, 1)}`;
+  $("mEV").textContent = sgn$(mc.mean); $("mEVs").textContent = `closed form, no jump: ${sgn$(st.cfEV)}`;
+  $("mZero").textContent = pct(mc.pZero, 1); $("mMed").textContent = sgn$(mc.at(0.5));
+  $("mRange").textContent = `${sgn$(mc.at(0.05))} to ${sgn$(mc.at(0.95))}`; $("mSE").textContent = "±" + fmt$(mc.se, 0);
+  $("mcSeedInfo").textContent = `Seed ${mcSeed} · ${mc.n.toLocaleString()} paths × ${mc.steps} trading days`;
+  const z = mc.mean / Math.max(mc.se, 1e-9), badge = z > 2 ? ["good", "✓", "Positive beyond simulation noise"] : z > -2 ? ["warn", "≈", "Indistinguishable from zero"] : ["crit", "✕", "Negative beyond simulation noise"];
+  $("mcVerdict").innerHTML = `<span class="badge ${badge[0]}">${badge[1]} ${badge[2]}</span> Expected P/L is ${sgn$(mc.mean)} ± ${fmt$(1.96 * mc.se, 0)} (95% interval from simulation noise) on a ${fmt$(mc.cost, 0)} cost. ${jumpOn ? `The ${$("mcJump").value}% 10-Q jump on Dec 9 is included.` : mc.jIdx < 0 ? "This contract expires before the 10-Q deadline, so there's no jump." : "No 10-Q jump in this run."}`;
+  $("fanSub").textContent = `${mc.n.toLocaleString()} paths · ${dateLabel(mc.dates[0])} to ${dateLabelY(mc.dates[mc.steps - 1])}`;
+  $("histSub").textContent = `${st.contract.label} · ${mc.q} contract${mc.q > 1 ? "s" : ""}`;
+  fanChart.setFull([0, mc.steps]);
+  histChart.setFull([mc.pl[0] - mc.cost * 0.05, Math.max(mc.at(0.99), mc.cost * 0.5)]);
+}
+
+distChart = makeChart($("dist"), {
+  label: "Price distribution at expiry", height: 260, margin: { l: 14, r: 14, t: 40, b: 26 }, full: [80, 220],
+  xFormat: v => "$" + v, zoomLabel: (a, b) => `$${a.toFixed(0)}–${b.toFixed(0)}`,
+  draw(c) {
+    if (!st.contract) return;
+    const { contract: cl, T, fwd, S } = st, M = +tgt.value, v = +vol.value / 100, be = st.be;
+    const K = 200, xs = Array.from({ length: K + 1 }, (_, i) => Math.max(0.01, c.a + (c.b - c.a) * i / K));
+    const fy = xs.map(p => lnPdf(p, M, T, v)), fm = xs.map(p => lnPdf(p, fwd, T, cl.iv));
+    const ymax = Math.max(...fy, ...fm, 1e-9) * 1.1, y = c.yAxis(0, ymax, null, 4);
+    el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: c.h - c.m.b, y2: c.h - c.m.b, stroke: css("--rule") }, c.g);
+    const zone = xs.map((p, i) => [p, fy[i]]).filter(([p]) => p >= be);
+    if (zone.length > 1) el("path", { d: `M${c.x(zone[0][0])} ${c.h - c.m.b} ` + zone.map(([p, d]) => `L${c.x(p).toFixed(1)} ${y(d).toFixed(1)}`).join(" ") + ` L${c.x(zone[zone.length - 1][0])} ${c.h - c.m.b} Z`, fill: css("--s1"), opacity: 0.18 }, c.g);
+    el("path", { d: xs.map((p, i) => (i ? "L" : "M") + c.x(p).toFixed(1) + " " + y(fm[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" }, c.g);
+    el("path", { d: xs.map((p, i) => (i ? "L" : "M") + c.x(p).toFixed(1) + " " + y(fy[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, c.g);
+    const lines = [{ p: S, l: "Now " + fmt$(S, 0), dash: "2 3", t: "Your purchase price." }, { p: cl.strike, l: "Strike $" + cl.strike, dash: "2 3", t: "Below this at expiry the call is worth $0." }, { p: be, l: "Breakeven " + fmt$(be, 0), dash: "", t: `Strike + cost. Chance above: ${pct(probAbove(fwd, be, T, cl.iv))} (market), ${pct(probAbove(M, be, T, v))} (yours).` }, { p: st.need, l: "Need " + fmt$(st.need, 0), dash: "6 3", t: "The average price at expiry where expected P/L = 0 at your vol." }]
+      .filter(l => l.p >= c.a && l.p <= c.b).sort((p1, p2) => p1.p - p2.p);
+    let lastX = -999, lane = 0;
+    lines.forEach(l => { const xx = c.x(l.p); lane = xx - lastX < 96 ? lane + 1 : 0; lastX = xx;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 30 + lane * 13, y2: c.h - c.m.b, stroke: l.dash === "" ? css("--ink") : css("--ink-3"), "stroke-width": l.dash === "" ? 1.5 : 1, "stroke-dasharray": l.dash }, c.g);
+      c.tip(txt(c.top, xx + 4, c.m.t - 22 + lane * 13, l.l, { class: l.dash === "" ? "strong" : "lbl" }), `<div class="d">${l.l}</div><div class="t">${l.t}</div>`); });
+  },
+  hover(c, p) {
+    if (!st.contract || p <= 0) return null;
+    const { contract: cl, T, fwd, prem } = st, M = +tgt.value, v = +vol.value / 100, q = Q(), pl = (Math.max(p - cl.strike, 0) - prem) * 100 * q;
+    return { x: p, dot: { y: c.y(lnPdf(p, M, T, v)) }, html: `<div class="d">NVDA at expiry ${fmt$(p)}</div><div class="r"><span>P/L</span><b>${sgn$(pl)}</b></div><div class="r"><span>Return on cost</span><b>${spct(pl / (prem * 100 * q), 0)}</b></div><div class="r"><span>Chance above, market</span><b>${pct(probAbove(fwd, p, T, cl.iv))}</b></div><div class="r"><span>Chance above, yours</span><b>${pct(probAbove(M, p, T, v))}</b></div>` };
+  }
+});
+fanChart = makeChart($("fan"), {
+  label: "Simulated price paths", height: 300, clipPlot: true, margin: { l: 52, r: 100, t: 16, b: 26 }, full: [0, 10], minSpan: 2,
+  xTicks(a, b, w) { if (!mc) return []; const out = [], step = Math.max(1, Math.ceil((b - a) / Math.max(3, (w - 160) / 80))); for (let s = Math.max(0, Math.ceil(a)); s <= Math.min(mc.steps, b); s += step) out.push({ v: s, l: s === 0 ? "Mon open" : dateLabel(mc.dates[s - 1]) }); return out; },
+  zoomLabel: (a, b) => mc ? `${a < 1 ? "Mon open" : dateLabel(mc.dates[Math.max(0, Math.ceil(a) - 1)])} – ${dateLabel(mc.dates[Math.max(0, Math.min(mc.steps, Math.floor(b)) - 1)])}` : "",
+  draw(c) {
+    if (!mc) return;
+    const vis = mc.pcts.filter(p => p.s >= c.a - 3 && p.s <= c.b + 3), cl = st.contract;
+    let lo = Math.min(...vis.map(p => p.p5), cl.strike), hi = Math.max(...vis.map(p => p.p95), st.be); const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+    const y = c.yAxis(lo, hi, v => "$" + v.toFixed(0));
+    const area = (k1, k2) => "M" + mc.pcts.map(p => `${c.x(p.s).toFixed(1)} ${y(p[k1]).toFixed(1)}`).join(" L") + " L" + mc.pcts.slice().reverse().map(p => `${c.x(p.s).toFixed(1)} ${y(p[k2]).toFixed(1)}`).join(" L") + " Z";
+    el("path", { d: area("p95", "p5"), fill: css("--band") }, c.g);
+    el("path", { d: area("p75", "p25"), fill: css("--band2") }, c.g);
+    mc.samples.forEach(sp => el("path", { d: sp.map((v, i) => (i ? "L" : "M") + c.x(mc.pcts[i].s).toFixed(1) + " " + y(v).toFixed(1)).join(" "), fill: "none", stroke: css("--ink-3"), "stroke-width": 0.8, opacity: 0.35 }, c.g));
+    el("path", { d: mc.pcts.map((p, i) => (i ? "L" : "M") + c.x(p.s).toFixed(1) + " " + y(p.p50).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, c.g);
+    [{ v: st.be, l: "Breakeven " + fmt$(st.be, 0), col: "--ink", t: `Strike + cost. ${pct(mc.pWin, 1)} of paths finish above it.` }, { v: cl.strike, l: "Strike $" + cl.strike, col: "--ink-3", t: `${pct(mc.pZero, 1)} of paths finish below it and the call expires worthless.` }].forEach(r => {
+      if (r.v < lo || r.v > hi) return;
+      el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: y(r.v), y2: y(r.v), stroke: css(r.col), "stroke-dasharray": "5 4" }, c.g);
+      c.tip(txt(c.top, c.w - c.m.r + 6, y(r.v) + 4, r.l, { class: r.col === "--ink" ? "strong" : "lbl" }), `<div class="d">${r.l}</div><div class="t">${r.t}</div>`);
+    });
+    if (mc.jIdx >= 0 && +$("mcJump").value > 0 && mc.jIdx + 1 >= c.a && mc.jIdx + 1 <= c.b) {
+      const xx = c.x(mc.jIdx + 0.5), gr = el("g", {}, c.g);
+      el("line", { x1: xx, x2: xx, y1: c.m.t, y2: c.h - c.m.b, stroke: css("--s2"), "stroke-width": 1.5, "stroke-dasharray": "3 3" }, gr);
+      el("rect", { x: xx - 9, y: c.m.t, width: 18, height: c.h - c.m.t - c.m.b, fill: "transparent" }, gr);
+      txt(gr, Math.min(xx + 5, c.w - c.m.r - 64), c.m.t + 12, "10-Q jump", { class: "lbl" });
+      c.tip(gr, `<div class="d">Wed Dec 9 · 10-Q deadline</div><div class="r"><span>Jump size (1σ)</span><b>±${$("mcJump").value}%</b></div><div class="r"><span>≈ in dollars</span><b>±${fmt$(st.S * +$("mcJump").value / 100)}</b></div><div class="t">Every path gets an extra mean-preserving log return that day, on top of the ordinary move. Set the size in the controls.</div>`);
+    }
+  },
+  hover(c, xv) {
+    if (!mc) return null; let best = mc.pcts[0]; for (const p of mc.pcts) if (Math.abs(p.s - xv) < Math.abs(best.s - xv)) best = p;
+    const d = best.s === 0 ? "Monday open (start)" : dateLabelY(mc.dates[best.s - 1]);
+    return { x: best.s, dot: { y: c.y(best.p50) }, html: `<div class="d">${d}${best.s === mc.jIdx + 1 && +$("mcJump").value > 0 ? " · 10-Q day" : ""}</div><div class="r"><span>95th pct</span><b>${fmt$(best.p95)}</b></div><div class="r"><span>75th pct</span><b>${fmt$(best.p75)}</b></div><div class="r"><span>Median</span><b>${fmt$(best.p50)}</b></div><div class="r"><span>25th pct</span><b>${fmt$(best.p25)}</b></div><div class="r"><span>5th pct</span><b>${fmt$(best.p5)}</b></div><div class="r"><span>Above breakeven</span><b>${pct(best.above, 1)}</b></div>` };
+  }
+});
+histChart = makeChart($("hist"), {
+  label: "Simulated P/L distribution", height: 250, margin: { l: 52, r: 16, t: 40, b: 26 }, full: [-1000, 1000],
+  xFormat: v => sgn$(v), zoomLabel: (a, b) => `${sgn$(a)} to ${sgn$(b)}`,
+  draw(c) {
+    if (!mc) return;
+    const nb = Math.max(20, Math.min(70, Math.floor((c.w - c.m.l - c.m.r) / 12))), bw = (c.b - c.a) / nb, counts = new Array(nb).fill(0);
+    const lowerIdx = v => { let lo = 0, hi = mc.n; while (lo < hi) { const m = (lo + hi) >> 1; if (mc.pl[m] < v) lo = m + 1; else hi = m; } return lo; };
+    for (let k = 0; k < nb; k++) counts[k] = lowerIdx(c.a + (k + 1) * bw) - lowerIdx(c.a + k * bw);
+    // The "expires worthless" bin can be 10x taller than the rest; scale to the other bins and mark it off-scale.
+    const isZeroBin = k => c.a + k * bw <= -mc.cost + 1e-6 && c.a + (k + 1) * bw > -mc.cost;
+    const rest = Math.max(1, ...counts.filter((_, k) => !isZeroBin(k))), spike = Math.max(...counts.filter((_, k) => isZeroBin(k)), 0);
+    const capped = spike > rest * 3, ymax = (capped ? rest * 1.35 : Math.max(spike, rest) * 1.12) / mc.n, y = c.yAxis(0, ymax, v => pct(v, v < 0.1 ? 1 : 0), 4);
+    counts.forEach((cnt, k) => {
+      if (!cnt) return; const x0 = c.a + k * bw, x1 = x0 + bw, f = cnt / mc.n, mid = (x0 + x1) / 2, off = capped && isZeroBin(k), fy = off ? y(ymax) : y(f);
+      const r = el("rect", { x: c.x(x0) + 1, y: fy, width: Math.max(1, c.x(x1) - c.x(x0) - 2), height: y(0) - fy, rx: 2, fill: mid < 0 ? css("--s2") : css("--s1") }, c.g);
+      if (off) { el("path", { d: `M${c.x(x0) + 1} ${fy + 8} l${(c.x(x1) - c.x(x0) - 2) / 2} -5 l${(c.x(x1) - c.x(x0) - 2) / 2} 5`, fill: "none", stroke: css("--surface"), "stroke-width": 2 }, c.g); c.tip(txt(c.top, c.x(x1) + 4, fy + 10, `${pct(mc.pZero, 0)} expire worthless (bar cut)`, { class: "lbl" }), `<div class="d">Expires worthless</div><div class="r"><span>Share of paths</span><b>${pct(mc.pZero, 1)}</b></div><div class="t">The bar is cut so the rest of the distribution is readable.</div>`); }
+      c.tip(r, `<div class="d">P/L ${sgn$(x0)} to ${sgn$(x1)}</div><div class="r"><span>Share of paths</span><b>${pct(f, 1)}</b></div><div class="r"><span>Paths</span><b>${cnt.toLocaleString()}</b></div>${x0 <= -mc.cost + 1e-6 ? `<div class="t">Includes every path that expires worthless (${pct(mc.pZero, 1)}).</div>` : `<div class="r"><span>NVDA at expiry ≈</span><b>${fmt$(st.contract.strike + st.prem + mid / 100 / mc.q)}</b></div>`}`);
+    });
+    [{ v: 0, l: "$0", col: "--ink-3", t: "Break-even line." }, { v: mc.mean, l: "Expected " + sgn$(mc.mean), col: "--ink", t: `Average P/L over ${mc.n.toLocaleString()} paths, ±${fmt$(mc.se, 0)} standard error.` }].forEach(r => {
+      if (r.v < c.a || r.v > c.b) return; const xx = c.x(r.v), lane = r.v === mc.mean && Math.abs(c.x(0) - xx) < 80 ? 1 : 0;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 30 + lane * 14, y2: c.h - c.m.b, stroke: css(r.col), "stroke-width": r.col === "--ink" ? 1.5 : 1, "stroke-dasharray": "5 4" }, c.g);
+      c.tip(txt(c.top, xx + 4, c.m.t - 24 + lane * 14, r.l, { class: r.col === "--ink" ? "strong" : "lbl" }), `<div class="d">${r.l}</div><div class="t">${r.t}</div>`);
+    });
+  },
+  hover(c, v) {
+    if (!mc) return null; let lo = 0, hi = mc.n; while (lo < hi) { const m = (lo + hi) >> 1; if (mc.pl[m] <= v) lo = m + 1; else hi = m; }
+    const below = lo / mc.n;
+    return { x: v, html: `<div class="d">P/L of ${sgn$(v)}</div><div class="r"><span>Chance of doing worse</span><b>${pct(below, 1)}</b></div><div class="r"><span>Chance of doing better</span><b>${pct(1 - below, 1)}</b></div><div class="r"><span>Return on cost</span><b>${spct(v / mc.cost, 0)}</b></div>` };
+  }
+});
+
+function setModel(m) {
+  mcModel = m; document.querySelectorAll("#mcModel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m));
+  $("mcVolCtl").style.display = m === "ln" ? "" : "none";
+  const w = m === "b60" ? 60 : logRets.length, r = logRets.slice(-w), mean = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1));
+  $("mcModelHint").textContent = m === "ln" ? "Normal daily log returns at the base volatility." : `Resamples NVDA's actual daily returns from the last ${w} sessions (realized vol ${Math.round(sd * Math.sqrt(252) * 100)}%, worst day ${spct(Math.exp(Math.min(...r)) - 1)}, best ${spct(Math.exp(Math.max(...r)) - 1)}).`;
+}
+const syncOut = id => { $(id + "Out").textContent = $(id).value + "%"; $(id).setAttribute("value", $(id).value); };
+document.querySelectorAll("#mcModel button").forEach(b => b.addEventListener("click", () => { setModel(b.dataset.v); $("mcJump").value = b.dataset.v === "ln" ? 8.7 : 0; syncOut("mcJump"); scheduleMC(); }));
+$("mcVol").addEventListener("input", () => { syncOut("mcVol"); scheduleMC(); });
+$("mcJump").addEventListener("input", () => { syncOut("mcJump"); scheduleMC(); });
+$("mcN").addEventListener("change", () => { [...$("mcN").options].forEach(o => o.toggleAttribute("selected", o.value === $("mcN").value)); scheduleMC(); });
+$("mcSeed").addEventListener("click", () => { mcSeed = Math.floor(Math.random() * 1e9); runMC(); });
+syncOut("mcVol"); syncOut("mcJump"); setModel("ln");
+
+sel.addEventListener("change", () => setup(true));
+document.querySelectorAll("#spotSeg button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); spotIn.value = b.dataset.v; setup(true); }));
+spotIn.addEventListener("change", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === (+spotIn.value).toFixed(2))); setup(true); });
+tgt.addEventListener("input", () => compute(false)); vol.addEventListener("input", () => compute(false)); qty.addEventListener("input", () => compute(false));
+$("resetTarget").addEventListener("click", () => { tgt.value = st.fwd.toFixed(1); compute(false); });
+$("resetVol").addEventListener("click", () => { vol.value = Math.round(st.contract.iv * 100); compute(false); });
+
+const boxes = document.querySelectorAll("#checks input");
+boxes.forEach(b => b.addEventListener("change", () => { $("checkScore").textContent = `${[...boxes].filter(x => x.checked).length} of ${boxes.length} checked`; }));
+
+setup(true); clearTimeout(mcTimer); runMC();
+document.documentElement.setAttribute("data-ready", "1");
+// re-render only charts whose width changed (mobile URL-bar scrolls fire resize without a width change)
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => charts.forEach(c => { if (c.container.clientWidth !== c.lastW) c.render(); }), 120); });
+})();
+</script>
+
+
+</body></html>
