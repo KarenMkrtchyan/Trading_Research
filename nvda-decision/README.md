@@ -25,7 +25,7 @@ A one-page dashboard for deciding whether NVDA call options make sense going int
 
 ## Data and method
 
-- **Prices and options:** Webull daily bars (dividend-adjusted) and option snapshots taken after Friday's close (spot $138.81). All in `data.js`.
+- **Prices and options:** Webull daily bars (dividend-adjusted) and option snapshots taken after Friday's close (spot $138.81). All inputs are in the `NVDA_DATA` block at the top of the page script.
 - **Filing:** NVIDIA Form 12b-25 (NT 10-Q), SEC EDGAR, Dec 4 2026.
 - **Consensus aggregates:** forward P/E and revision counts from S&P Capital IQ. The analyst target ($239 mean, 58 analysts) matches Webull's.
 - **Model:** lognormal prices at expiry with constant vol. Market view: drift = 3.75% risk-free, σ = option IV. Monday cost = Friday ask + the Black-Scholes value change from moving to the new spot and time, holding IV fixed. Expected P/L is undiscounted. It doesn't model the jump on 10-Q day.
@@ -33,6 +33,5 @@ A one-page dashboard for deciding whether NVDA call options make sense going int
 
 ## Files
 
-- `index.html`: the page (no build step; vanilla JS and SVG).
-- `data.js`: all inputs (closes, events, vols, call quotes).
+- `index.html`: the page, self-contained (data inline, vanilla JS and SVG, no build step).
 - `nvda-thumb.svg`: thumbnail for the repo index.
