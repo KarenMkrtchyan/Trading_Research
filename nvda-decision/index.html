@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVDA calls before the 10-Q: a decision dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f7f8f6; --surface: #ffffff; --ink: #121513; --ink-2: #4a514c; --ink-3: #7b827d;
+  --rule: #e2e5e1; --grid: #eceeeb;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #6d736f; --bar: #86b6ef; --band: #dbe8f8;
+  --good: #0ca30c; --warn: #b77a00; --crit: #d03b3b;
+  --font-display: "Familjen Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #121413; --surface: #1a1c1b; --ink: #eef0ed; --ink-2: #bfc5c0; --ink-3: #8a918c;
+  --rule: #2c302d; --grid: #242826;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #a3aaa5; --bar: #1c5cab; --band: #1d2a3a;
+  --good: #0ca30c; --warn: #fab219; --crit: #e66767; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.08; font-weight: 700; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+a { color: var(--s1); }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.lede { color: var(--ink-2); font-size: 16px; }
+header, section { display: grid; gap: 12px; min-width: 0; }
+.sec-intro { color: var(--ink-2); }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.back { font-size: 13px; }
+
+.figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.fig { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; min-width: 0; align-content: start; }
+.fig .v { font-family: var(--font-data); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.fig .k { font-size: 13px; color: var(--ink-2); }
+.fig .s { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 760px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 18px 12px; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.panel-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; }
+.panel-title .sub { font-size: 12px; color: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .ln { display: inline-block; width: 14px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+.legend .ln.dash { border-top-style: dashed; }
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--font-data); font-size: 11px; fill: var(--ink-3); }
+.chart text.lbl { fill: var(--ink-2); }
+.chart text.strong { fill: var(--ink); font-weight: 500; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); padding: 8px 10px; font-size: 12px; min-width: 170px; max-width: 260px; z-index: 5; display: none; }
+.tip .d { color: var(--ink-3); font-family: var(--font-data); margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r b { font-family: var(--font-data); font-weight: 500; }
+.tip .t { color: var(--ink-2); margin-top: 4px; }
+details { font-size: 13px; color: var(--ink-2); }
+details summary { cursor: pointer; color: var(--ink-3); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); }
+td.n, th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.takeaway { border-left: 3px solid var(--s1); padding: 2px 0 2px 12px; color: var(--ink); }
+
+/* calculator */
+.calc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+.controls { display: grid; gap: 14px; align-content: start; }
+.ctl { display: grid; gap: 4px; }
+.ctl label, .ctl .lab { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+.ctl .hint { font-size: 12px; color: var(--ink-3); }
+select, input[type=number] { font: 500 14px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 9px; width: 100%; }
+input[type=range] { width: 100%; accent-color: var(--s1); }
+.rowv { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rowv output { font-family: var(--font-data); font-size: 14px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 13px var(--font-body); color: var(--ink-2); background: transparent; border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.linkbtn { font: 500 12.5px var(--font-body); color: var(--s1); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.out > div { background: var(--surface); padding: 10px 12px; display: grid; gap: 1px; min-width: 0; }
+.out .v { font-family: var(--font-data); font-size: 19px; font-variant-numeric: tabular-nums; }
+.out .k { font-size: 12px; color: var(--ink-2); }
+.out .s { font-size: 11.5px; color: var(--ink-3); }
+@media (max-width: 560px) { .out { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.verdict { font-size: 14px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.good { color: var(--good); } .badge.warn { color: var(--warn); } .badge.crit { color: var(--crit); }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+ul.pts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+ul.pts b { color: var(--ink); font-weight: 600; }
+.checks { display: grid; gap: 8px; }
+.checks label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; cursor: pointer; color: var(--ink-2); }
+.checks input { margin-top: 4px; accent-color: var(--s1); }
+.checks b { color: var(--ink); font-weight: 600; }
+#checkScore { font-size: 13px; color: var(--ink-3); }
+footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <a class="back" href="../">← Trading Research</a>
+  <div class="eyebrow">NVDA · decision dashboard · data as of Fri Dec 4 2026 close, after hours to 8 pm ET</div>
+  <h1>NVDA calls before the 10-Q: what you'd have to believe</h1>
+  <p class="lede">Earnings estimates keep rising and the stock trades at under 10× next year's expected earnings. But Nvidia's 10-Q is late, its internal controls have material weaknesses, and options are pricing a big move this week. This page lays out the numbers and lets you test any call against your own view. It doesn't make the call for you.</p>
+</header>
+
+<div class="figs">
+  <div class="fig"><span class="k">After hours, Fri</span><span class="v">$133.60</span><span class="s">−3.8% vs $138.81 close (−7.8% day)</span></div>
+  <div class="fig"><span class="k">Expected move by Fri Dec 11</span><span class="v">±9%</span><span class="s">about $121–146; Dec 11 $135 straddle ≈ $12.40</span></div>
+  <div class="fig"><span class="k">10-Q deadline</span><span class="v">Wed Dec 9</span><span class="s">filing day priced at roughly ±8–9%</span></div>
+  <div class="fig"><span class="k">Price / next-12-month EPS</span><span class="v">9.6×</span><span class="s">32.7× in Jun 2025 (S&amp;P Capital IQ consensus)</span></div>
+</div>
+
+<section>
+  <h2>1. How we got here</h2>
+  <p class="sec-intro">From the October high to the Nov 20 low NVDA fell 48%. It bounced on Huang's reinstatement, then gave most of it back. Hover the line for daily closes; the numbered dots are events.</p>
+  <div class="card">
+    <div class="panel-title"><h3>NVDA daily close, Jun–Dec 2026</h3><span class="sub">Webull daily bars, dividend-adjusted</span></div>
+    <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span>Daily close</span><span><span class="sw" style="background:var(--surface);border:2px solid var(--s1)"></span>Fri after hours $133.60</span><span><span class="ln dash" style="border-color:var(--ref)"></span>Nov 20 intraday low $124.30</span></div>
+    <div class="chart" id="price"></div>
+    <details><summary>Event table</summary><table id="evTable"><thead><tr><th>#</th><th>Date</th><th class="n">Close</th><th>Event</th></tr></thead><tbody></tbody></table></details>
+  </div>
+</section>
+
+<section>
+  <h2>2. Monday open: three paths</h2>
+  <p class="sec-intro">Ranges are measured from Friday's after-hours price. The shaded bands are what this week's options imply. A normal day (±1σ) covers all three paths. An open outside roughly $127–140 would mean new information arrived over the weekend.</p>
+  <div class="card">
+    <div class="panel-title"><h3>Where the open could land</h3><span class="sub">σ from Dec 11 implied vol of 79% ≈ 5% a day</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>Options-implied range</span><span><span class="sw" style="background:var(--s2)"></span>A. Keeps falling</span><span><span class="sw" style="background:var(--ref)"></span>B. Waits for the 10-Q</span><span><span class="sw" style="background:var(--s1)"></span>C. Relief bounce</span></div>
+    <div class="chart" id="scen"></div>
+    <details><summary>Scenario table</summary>
+      <table><thead><tr><th>Path</th><th class="n">Open range</th><th>What would drive it</th><th>What to watch</th></tr></thead><tbody>
+        <tr><td>A. Keeps falling</td><td class="n">$125–131</td><td>Bad weekend headlines (investigation leaks, a Lutnick subpoena, export bill in the defense bill); semis keep selling</td><td>Does the $124.30 Nov 20 low hold?</td></tr>
+        <tr><td>B. Waits for the 10-Q</td><td class="n">$131–137</td><td>No news; holders sit tight until the filing</td><td>Volume vs Friday's 346M shares; IV stays near 75–80%</td></tr>
+        <tr><td>C. Relief bounce</td><td class="n">$137–143</td><td>Semis rebound, bargain hunters, or Nvidia says the 10-Q is on track</td><td>Does it get back to the $138.81 close? Does SMH confirm?</td></tr>
+        <tr><td>±1σ, one day</td><td class="n">$127.0–140.2</td><td colspan="2">IV 79% / √252 ≈ 4.95% of $133.60</td></tr>
+        <tr><td>Expected move to Dec 11</td><td class="n">$121.2–146.0</td><td colspan="2">Dec 11 $135 straddle ≈ $12.40 (9% of spot), centered on the after-hours price</td></tr>
+      </tbody></table></details>
+  </div>
+  <p class="takeaway"><b>Friday wasn't only about Nvidia.</b> The semiconductor ETF (SMH) fell 6.0% and QQQ 2.6%, and both slipped further after hours (−1.9% and −1.0%). Most of NVDA's drop moved with the sector. What drove the sector selloff hasn't been checked yet.</p>
+</section>
+
+<section>
+  <h2>3. Is volatility cheap or expensive?</h2>
+  <p class="sec-intro">A call is partly a bet on volatility. Implied vol (what you pay) is highest this week, because of the 10-Q. Realized vol (what the stock actually did) has been far higher over the last month and close to implied over a year.</p>
+  <div class="card">
+    <div class="panel-title"><h3>Implied vs realized volatility, annualized</h3><span class="sub">Implied: Webull ATM IV by expiry · Realized: Webull daily closes</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--s1);border-radius:50%"></span>Implied (what options cost)</span><span><span class="sw" style="background:var(--s2);border-radius:50%"></span>Realized (what the stock did)</span></div>
+    <div class="chart" id="vol"></div>
+    <details><summary>Volatility table</summary><table id="volTable"><thead><tr><th>Measure</th><th class="n">Annualized vol</th></tr></thead><tbody></tbody></table></details>
+  </div>
+  <p class="takeaway">If the next few weeks look like the last 20 days (127%), calls at 58–79% are cheap. If things calm down after the 10-Q, as the January IV of 58% implies, a short-dated call loses its event premium quickly, even if the stock goes nowhere.</p>
+</section>
+
+<section>
+  <h2>4. Test a call against your view</h2>
+  <p class="sec-intro">Pick a contract, then set where you think NVDA will be at expiry and how volatile it'll be. The grey curve is the market's own distribution (option IV, drift = risk-free rate). The blue curve is yours. The question is whether your view beats the market's by enough to pay the premium.</p>
+  <div class="card">
+    <div class="calc">
+      <div class="controls">
+        <div class="ctl"><label for="contract">Contract</label><select id="contract"></select><span class="hint" id="cInfo"></span></div>
+        <div class="ctl"><span class="lab">NVDA price when you buy</span>
+          <div class="seg" id="spotSeg"><button type="button" data-v="133.60" aria-pressed="true">After hours $133.60</button><button type="button" data-v="138.81" aria-pressed="false">Fri close $138.81</button></div>
+          <input type="number" id="spot" step="0.01" min="50" max="400" value="133.60" aria-label="NVDA price when you buy">
+          <span class="hint">The premium is re-estimated at this price, at Monday's open.</span></div>
+        <div class="ctl"><div class="rowv"><label for="target">Your expected NVDA price at expiry</label><output id="targetOut"></output></div>
+          <input type="range" id="target" min="60" max="400" step="0.5">
+          <button type="button" class="linkbtn" id="resetTarget">Reset to market forward</button></div>
+        <div class="ctl"><div class="rowv"><label for="myVol">Your volatility</label><output id="myVolOut"></output></div>
+          <input type="range" id="myVol" min="20" max="180" step="1">
+          <button type="button" class="linkbtn" id="resetVol">Reset to contract IV</button></div>
+        <div class="ctl"><label for="qty">Contracts</label><input type="number" id="qty" min="1" max="100" step="1" value="1"></div>
+      </div>
+      <div style="display:grid; gap:12px; min-width:0; align-content:start">
+        <div class="out">
+          <div><span class="k">Est. cost at open</span><span class="v" id="oCost"></span><span class="s" id="oPrem"></span></div>
+          <div><span class="k">Breakeven at expiry</span><span class="v" id="oBE"></span><span class="s" id="oBEpct"></span></div>
+          <div><span class="k">Max loss</span><span class="v" id="oMax"></span><span class="s">if NVDA ends below the strike</span></div>
+          <div><span class="k">Chance of profit, market</span><span class="v" id="oPm"></span><span class="s">option IV, risk-free drift</span></div>
+          <div><span class="k">Chance of profit, your view</span><span class="v" id="oPy"></span><span class="s" id="oPyS"></span></div>
+          <div><span class="k">Expected P/L, your view</span><span class="v" id="oEV"></span><span class="s" id="oEVs"></span></div>
+        </div>
+        <p class="verdict" id="verdict"></p>
+        <div class="legend"><span><span class="ln dash" style="border-color:var(--ref)"></span>Market distribution</span><span><span class="ln" style="border-color:var(--s1)"></span>Your distribution</span><span><span class="sw" style="background:var(--s1);opacity:.25"></span>Your profit zone (above breakeven)</span></div>
+        <div class="chart" id="dist"></div>
+      </div>
+    </div>
+  </div>
+  <details><summary>How the calculator works</summary>
+    <p style="margin-top:6px">Prices at expiry are lognormal. <b>Market view:</b> mean = spot × e<sup>rT</sup> with r = 3.75% and σ = the contract's implied vol. <b>Your view:</b> mean = your expected price, σ = your volatility. Cost at open = Friday's ask + (Black-Scholes value at your price on Monday − Black-Scholes value at $138.81 on Friday), using the contract's IV. That approximates Monday's ask if IV doesn't change; after a big gap IV usually moves too. Expected P/L is undiscounted, per contract (100 shares) × quantity, and ignores commissions. "Expected price you need" is the mean price at expiry where expected P/L = 0 at your volatility. It's a lognormal model with constant vol, so it doesn't capture the jump on 10-Q day.</p>
+  </details>
+</section>
+
+<section>
+  <h2>5. The case each way</h2>
+  <div class="two">
+    <div class="card">
+      <h3>For: the fundamentals are winning</h3>
+      <ul class="pts">
+        <li><b>Estimates are rising.</b> Over 3 months, 41 analysts raised FY27 EPS and 1 cut it (Capital IQ).</li>
+        <li><b>Beat streak.</b> Q3 FY27 EPS $2.70 vs $2.46 consensus; FY28 revenue guidance raised on Nov 17.</li>
+        <li><b>Cheap on paper.</b> 9.6× next-12-month EPS, vs 32.7× in mid-2025. Mean analyst target $239 (58 analysts, range $130–369).</li>
+        <li><b>Political cover.</b> The White House backs Huang. Sen. Cruz called the reinstatement "good for America."</li>
+        <li><b>The selloff was sector-wide on Friday.</b> SMH −6%, so not all of it is Nvidia-specific.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Against: the headline risk isn't over</h3>
+      <ul class="pts">
+        <li><b>The late filing points at the hearings.</b> The NT 10-Q says Nvidia is re-reviewing its disclosures "following recent hearings before U.S. Congressional committees."</li>
+        <li><b>Control failures.</b> Material weaknesses, including management failing to "set an appropriate tone at the top." Last year's internal-control opinions "should no longer be relied upon."</li>
+        <li><b>Testimony problems.</b> General counsel Tim Teter contradicted Huang on who ran export compliance. Huang acknowledged chip diversion after earlier denials.</li>
+        <li><b>Export-control exposure.</b> Re-evaluation of Taiwan shipments; possible fines. Both parties want export bills in the defense bill by year-end.</li>
+        <li><b>Credit and legal.</b> S&amp;P Credit Watch negative (Nov 25), a class action (Nov 18), and the board investigation is still open.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>6. Calendar</h2>
+  <div class="card">
+    <table><thead><tr><th>When</th><th>What</th><th>Why it matters for a call</th></tr></thead><tbody>
+      <tr><td class="num">Mon Dec 7</td><td>Open; any weekend 8-K or news</td><td>Sets the starting price; the calculator's cost estimate depends on it</td></tr>
+      <tr><td class="num">By Wed Dec 9</td><td>10-Q due (end of the 12b-25 extension)</td><td>The big binary: restatement language, related-party disclosures, export contingencies, PwC sign-off. IV should drop after the filing.</td></tr>
+      <tr><td class="num">Open</td><td>Board investigation; S&amp;P Credit Watch</td><td>Either could produce another gap</td></tr>
+      <tr><td class="num">Early 2027</td><td>House hearings with Lutnick and Rubio</td><td>More headline risk for longer-dated calls</td></tr>
+      <tr><td class="num">Feb 17 2027</td><td>Q4 FY27 earnings</td><td>Guidance $126.1–133.9B revenue; inside Jun and Dec 2027 expiries, outside Jan 15</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<section>
+  <h2>7. Before you click buy</h2>
+  <p class="sec-intro">A checklist for a disciplined options trade. It doesn't say whether to buy.</p>
+  <div class="card checks" id="checks">
+    <label><input type="checkbox"><span><b>I can say why my view beats the market's.</b> In the calculator, my expected price is above the "expected price you need" for a reason I can name, not just a hope.</span></label>
+    <label><input type="checkbox"><span><b>I've decided whether to hold through Dec 9.</b> Short-dated calls carry the 10-Q event premium; a quiet filing crushes it.</span></label>
+    <label><input type="checkbox"><span><b>A total loss is acceptable.</b> The max loss shown above is money I can lose without changing my plans.</span></label>
+    <label><input type="checkbox"><span><b>I've compared alternatives.</b> Shares (no time decay), a call spread (cheaper, capped), or a longer-dated call (less event premium per day).</span></label>
+    <label><input type="checkbox"><span><b>I have an exit plan</b>: a price or date where I take profit or cut the position, written down before the trade.</span></label>
+    <label><input type="checkbox"><span><b>I checked Monday's pre-market</b>: NVDA vs $133.60, SMH vs $432.25, and EDGAR for a weekend 8-K.</span></label>
+    <span id="checkScore">0 of 6 checked</span>
+  </div>
+</section>
+
+<footer>
+  <p><b>Sources.</b> Prices, option quotes and implied vols: Webull (snapshot after Friday's close). Late-filing details: NVIDIA Form 12b-25 (NT 10-Q), filed Dec 4 2026 on <a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm">SEC EDGAR</a>. Consensus aggregates (forward P/E, revision counts): S&amp;P Capital IQ. Hearing coverage: PBS NewsHour, NYT, AP/NBC, Truthout and Reuters reporting, Dec 1–4 2026.</p>
+  <p><b>Not checked.</b> The cause of Friday's sector-wide semis selloff. The −15% on Nov 20 has no single confirmed cause. Webull closes are dividend-adjusted, so older closes differ slightly from quoted prices.</p>
+  <p>This is a research tool, not investment advice. The author isn't a licensed advisor, and nothing here recommends buying or selling anything.</p>
+</footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.NVDA_DATA;
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt$ = (v, d = 2) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function svgFor(container, h) { container.querySelectorAll("svg").forEach(s => s.remove()); const w = Math.max(280, container.clientWidth); const s = el("svg", { viewBox: `0 0 ${w} ${h}`, height: h, role: "img" }); container.prepend(s); return { s, w, h }; }
+function tipFor(container) { let t = container.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; container.appendChild(t); } return t; }
+function placeTip(t, container, x, y) { t.style.display = "block"; const cw = container.clientWidth, tw = t.offsetWidth; let left = x + 14; if (left + tw > cw) left = x - tw - 14; t.style.left = Math.max(0, left) + "px"; t.style.top = Math.max(0, y - 10) + "px"; }
+const dateLabel = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+// math
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+const N = x => 0.5 * (1 + erf(x / Math.SQRT2));
+function bsCall(S, K, T, r, v) { if (T <= 0) return Math.max(S - K, 0); const sq = v * Math.sqrt(T); const d1 = (Math.log(S / K) + (r + v * v / 2) * T) / sq; return S * N(d1) - K * Math.exp(-r * T) * N(d1 - sq); }
+// expected payoff with lognormal mean M
+function expPayoff(M, K, T, v) { const sq = v * Math.sqrt(T); const d1 = (Math.log(M / K) + sq * sq / 2) / sq; return M * N(d1) - K * N(d1 - sq); }
+function probAbove(M, X, T, v) { const sq = v * Math.sqrt(T); return N((Math.log(M / X) - sq * sq / 2) / sq); }
+function lnPdf(x, M, T, v) { const sq = v * Math.sqrt(T); const mu = Math.log(M) - sq * sq / 2; return Math.exp(-((Math.log(x) - mu) ** 2) / (2 * sq * sq)) / (x * sq * Math.sqrt(2 * Math.PI)); }
+const DAY = 86400000;
+const FRI_CLOSE = Date.UTC(2026, 11, 4, 21, 0);  // 4 pm ET
+const MON_OPEN = Date.UTC(2026, 11, 7, 14, 30);  // 9:30 am ET
+const expMs = s => Date.parse(s + "T21:00:00Z");
+
+// ---------- 1. price chart ----------
+function drawPrice() {
+  const c = document.getElementById("price");
+  const { s, w, h } = svgFor(c, 320);
+  const m = { l: 46, r: 92, t: 16, b: 26 };
+  const pts = D.closes, n = pts.length;
+  const x = i => m.l + (i / (n - 1 + 2)) * (w - m.l - m.r);
+  const yMin = 110, yMax = 250;
+  const y = v => m.t + (1 - (v - yMin) / (yMax - yMin)) * (h - m.t - m.b);
+  for (let v = 120; v <= 240; v += 20) { el("line", { x1: m.l, x2: w - m.r + 70, y1: y(v), y2: y(v), stroke: css("--grid") }, s); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, s).textContent = "$" + v; }
+  let lastMonth = "";
+  pts.forEach((p, i) => { const mo = p[0].slice(0, 7); if (mo !== lastMonth) { lastMonth = mo; el("text", { x: x(i), y: h - 6, "text-anchor": "start" }, s).textContent = new Date(p[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }); } });
+  // Nov 20 low reference
+  el("line", { x1: m.l, x2: w - m.r + 70, y1: y(D.nov20Low), y2: y(D.nov20Low), stroke: css("--ref"), "stroke-dasharray": "4 4" }, s);
+  el("text", { x: w - m.r + 70, y: y(D.nov20Low) + 14, "text-anchor": "end", class: "lbl" }, s).textContent = "$124.30 low";
+  const path = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ");
+  el("path", { d: path, fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, s);
+  // after-hours
+  const ahx = x(n - 1 + 1.4);
+  el("line", { x1: x(n - 1), y1: y(D.close), x2: ahx, y2: y(D.afterHours), stroke: css("--s1"), "stroke-width": 1.5, "stroke-dasharray": "2 3" }, s);
+  el("circle", { cx: ahx, cy: y(D.afterHours), r: 5, fill: css("--surface"), stroke: css("--s1"), "stroke-width": 2 }, s);
+  el("text", { x: ahx + 9, y: y(D.afterHours) + 4, class: "strong" }, s).textContent = "AH $133.60";
+  el("text", { x: x(n - 1) + 6, y: y(D.close) - 8, class: "lbl" }, s).textContent = "$138.81";
+  // events
+  const idx = Object.fromEntries(pts.map((p, i) => [p[0], i]));
+  const tb = document.querySelector("#evTable tbody"); tb.innerHTML = "";
+  D.events.forEach((e, k) => {
+    const i = idx[e.date]; if (i === undefined) return;
+    const cx = x(i), cy = y(pts[i][1]);
+    const up = k % 2 === 0;
+    const ly = up ? cy - 22 : cy + 26;
+    el("line", { x1: cx, x2: cx, y1: cy, y2: up ? ly + 6 : ly - 12, stroke: css("--ink-3"), "stroke-width": 1 }, s);
+    el("circle", { cx, cy, r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, s);
+    el("circle", { cx, cy: up ? ly - 4 : ly - 4, r: 8, fill: css("--surface"), stroke: css("--ink-3") }, s);
+    el("text", { x: cx, y: ly, "text-anchor": "middle", class: "strong", style: "font-size:10px" }, s).textContent = k + 1;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${k + 1}</td><td>${dateLabel(e.date)}</td><td class="n">${fmt$(pts[i][1])}</td><td><b>${e.label}.</b> ${e.text}</td>`;
+    tb.appendChild(tr);
+  });
+  // hover
+  const tip = tipFor(c);
+  const cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), "stroke-width": 1, visibility: "hidden" }, s);
+  const dot = el("circle", { r: 5, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }, s);
+  const hit = el("rect", { x: m.l, y: 0, width: w - m.l - m.r + 70, height: h, fill: "transparent" }, s);
+  hit.addEventListener("mousemove", ev => {
+    const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width);
+    let i = Math.round((px - m.l) / ((w - m.l - m.r) / (n - 1 + 2)));
+    const isAH = i >= n; i = Math.max(0, Math.min(n - 1, i));
+    const cx = isAH ? ahx : x(i), val = isAH ? D.afterHours : pts[i][1];
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", cx); dot.setAttribute("cy", y(val)); dot.setAttribute("visibility", "visible");
+    const prev = isAH ? D.close : (i > 0 ? pts[i - 1][1] : null);
+    const ch = prev ? (val / prev - 1) : null;
+    const ev2 = isAH ? null : D.events.find(e => e.date === pts[i][0]);
+    tip.innerHTML = `<div class="d">${isAH ? "Fri Dec 4, after hours" : dateLabel(pts[i][0])}</div><div class="r"><span>${isAH ? "Last" : "Close"}</span><b>${fmt$(val)}</b></div>` +
+      (ch !== null ? `<div class="r"><span>${isAH ? "vs close" : "Day"}</span><b>${(ch >= 0 ? "+" : "") + (ch * 100).toFixed(1)}%</b></div>` : "") +
+      (ev2 ? `<div class="t"><b>${ev2.label}.</b> ${ev2.text}</div>` : "");
+    placeTip(tip, c, cx * (r.width / w), y(val) * (r.height / h));
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+}
+
+// ---------- 2. scenarios ----------
+function drawScen() {
+  const c = document.getElementById("scen");
+  const rows = [
+    { name: "±2σ one day", lo: 120.4, hi: 146.8, kind: "band", text: "About 95% of normal one-day moves at 79% IV." },
+    { name: "±1σ one day", lo: 127.0, hi: 140.2, kind: "band", text: "About 68% of normal one-day moves at 79% IV." },
+    { name: "Move by Dec 11", lo: 121.2, hi: 146.0, kind: "band", text: "Dec 11 $135 straddle ≈ $12.40, about ±9%. Covers the 10-Q deadline." },
+    { name: "A. Keeps falling", lo: 125, hi: 131, kind: "a", text: "Bad weekend headlines, semis keep selling. Tests the $124.30 low." },
+    { name: "B. Waits for 10-Q", lo: 131, hi: 137, kind: "b", text: "No news. Holders sit tight until the filing." },
+    { name: "C. Relief bounce", lo: 137, hi: 143, kind: "c", text: "Sector rebounds, value buyers, or Nvidia says the 10-Q is on track." }
+  ];
+  const rowH = 30, m = { l: 130, r: 16, t: 26, b: 26 };
+  const { s, w, h } = svgFor(c, m.t + rows.length * rowH + m.b);
+  const lo = 115, hi = 152;
+  const x = v => m.l + (v - lo) / (hi - lo) * (w - m.l - m.r);
+  for (let v = 115; v <= 150; v += 5) { el("line", { x1: x(v), x2: x(v), y1: m.t - 6, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(v), y: h - 8, "text-anchor": "middle" }, s).textContent = "$" + v; }
+  const color = { band: css("--band"), a: css("--s2"), b: css("--ref"), c: css("--s1") };
+  const tip = tipFor(c);
+  rows.forEach((rw, i) => {
+    const yy = m.t + i * rowH + 6, bh = rw.kind === "band" ? 18 : 14, by = yy + (18 - bh) / 2;
+    el("text", { x: m.l - 10, y: yy + 13, "text-anchor": "end", class: "lbl" }, s).textContent = rw.name;
+    const r = el("rect", { x: x(rw.lo), y: by, width: x(rw.hi) - x(rw.lo), height: bh, rx: 4, fill: color[rw.kind] }, s);
+    el("text", { x: x(rw.lo) - 4, y: yy + 13, "text-anchor": "end" }, s).textContent = "$" + rw.lo.toFixed(rw.lo % 1 ? 1 : 0);
+    el("text", { x: x(rw.hi) + 4, y: yy + 13 }, s).textContent = "$" + rw.hi.toFixed(rw.hi % 1 ? 1 : 0);
+    const hit = el("rect", { x: x(rw.lo) - 6, y: yy - 4, width: x(rw.hi) - x(rw.lo) + 12, height: 26, fill: "transparent" }, s);
+    hit.addEventListener("mousemove", ev => { const bb = c.getBoundingClientRect(); tip.innerHTML = `<div class="d">${rw.name}</div><div class="r"><span>Range</span><b>$${rw.lo}–${rw.hi}</b></div><div class="r"><span>vs AH $133.60</span><b>${((rw.lo / 133.6 - 1) * 100).toFixed(1)}% to ${((rw.hi / 133.6 - 1) * 100 >= 0 ? "+" : "") + ((rw.hi / 133.6 - 1) * 100).toFixed(1)}%</b></div><div class="t">${rw.text}</div>`; placeTip(tip, c, ev.clientX - bb.left, ev.clientY - bb.top); });
+    hit.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+  const refs = [{ v: D.afterHours, l: "AH $133.60", dash: "", strong: true }, { v: D.close, l: "Fri close", dash: "4 4" }, { v: D.nov20Low, l: "Nov 20 low", dash: "4 4" }];
+  refs.forEach(rf => { el("line", { x1: x(rf.v), x2: x(rf.v), y1: m.t - 8, y2: h - m.b, stroke: rf.strong ? css("--ink") : css("--ref"), "stroke-width": rf.strong ? 1.5 : 1, "stroke-dasharray": rf.dash, "pointer-events": "none" }, s);
+    el("text", { x: x(rf.v), y: m.t - 12, "text-anchor": "middle", class: rf.strong ? "strong" : "lbl" }, s).textContent = rf.l; });
+}
+
+// ---------- 3. vol ----------
+function drawVol() {
+  const c = document.getElementById("vol");
+  const groups = [{ title: "Implied, by expiry", rows: D.impliedVol, col: "--s1" }, { title: "Realized, by window", rows: D.realizedVol, col: "--s2" }];
+  const rowH = 24, m = { l: 150, r: 46, t: 8, b: 26 };
+  const total = groups.reduce((a, g) => a + g.rows.length + 1, 0);
+  const { s, w, h } = svgFor(c, m.t + total * rowH + m.b);
+  const x = v => m.l + v / 1.9 * (w - m.l - m.r);
+  for (let v = 0; v <= 1.8001; v += 0.3) { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(v), y: h - 8, "text-anchor": "middle" }, s).textContent = Math.round(v * 100) + "%"; }
+  const tb = document.querySelector("#volTable tbody"); tb.innerHTML = "";
+  const tip = tipFor(c);
+  let row = 0;
+  groups.forEach(g => {
+    const gy = m.t + row * rowH + 16; el("text", { x: 0, y: gy, class: "strong", style: "font-family:var(--font-body);font-size:12px" }, s).textContent = g.title; row++;
+    g.rows.forEach(rw => {
+      const yy = m.t + row * rowH + 12;
+      el("text", { x: m.l - 10, y: yy + 4, "text-anchor": "end", class: "lbl" }, s).textContent = rw.label;
+      el("line", { x1: x(0), x2: x(rw.v), y1: yy, y2: yy, stroke: css(g.col), "stroke-width": 2, opacity: 0.35 }, s);
+      el("circle", { cx: x(rw.v), cy: yy, r: 6, fill: css(g.col), stroke: css("--surface"), "stroke-width": 2 }, s);
+      el("text", { x: x(rw.v) + 10, y: yy + 4, class: "strong" }, s).textContent = Math.round(rw.v * 100) + "%";
+      const hit = el("rect", { x: 0, y: yy - 11, width: w, height: 22, fill: "transparent" }, s);
+      hit.addEventListener("mousemove", ev => { const bb = c.getBoundingClientRect(); tip.innerHTML = `<div class="d">${g.title.split(",")[0]}</div><div class="r"><span>${rw.label}</span><b>${Math.round(rw.v * 100)}%</b></div><div class="r"><span>Typical day</span><b>±${(rw.v / Math.sqrt(252) * 100).toFixed(1)}%</b></div>${rw.note ? `<div class="t">${rw.note}</div>` : ""}`; placeTip(tip, c, ev.clientX - bb.left, ev.clientY - bb.top); });
+      hit.addEventListener("mouseleave", () => tip.style.display = "none");
+      const tr = document.createElement("tr"); tr.innerHTML = `<td>${g.title.split(",")[0]}: ${rw.label}</td><td class="n">${Math.round(rw.v * 100)}%</td>`; tb.appendChild(tr);
+      row++;
+    });
+  });
+}
+
+// ---------- 4. calculator ----------
+const sel = document.getElementById("contract");
+D.calls.forEach(cl => { const o = document.createElement("option"); o.value = cl.id; o.textContent = cl.label; sel.appendChild(o); });
+sel.value = "J15-140";
+const spotIn = document.getElementById("spot"), tgt = document.getElementById("target"), vol = document.getElementById("myVol"), qty = document.getElementById("qty");
+let st = { contract: null, T: 0, prem: 0, fwd: 0 };
+
+function setup(resetViews) {
+  const cl = D.calls.find(c => c.id === sel.value);
+  const S = +spotIn.value || D.afterHours;
+  const Tfri = (expMs(cl.expiry) - FRI_CLOSE) / (365 * DAY), Tmon = (expMs(cl.expiry) - MON_OPEN) / (365 * DAY);
+  const prem = Math.max(0.05, cl.ask + bsCall(S, cl.strike, Tmon, D.r, cl.iv) - bsCall(D.close, cl.strike, Tfri, D.r, cl.iv));
+  st = { contract: cl, T: Tmon, prem, fwd: S * Math.exp(D.r * Tmon), S };
+  document.getElementById("cInfo").textContent = `Fri ask ${fmt$(cl.ask)} · IV ${Math.round(cl.iv * 100)}% · ${Math.round(Tmon * 365)} days from Monday`;
+  tgt.min = Math.round(S * 0.4); tgt.max = Math.round(S * (cl.expiry > "2027-03" ? 2.6 : 1.8));
+  if (resetViews) { tgt.value = st.fwd.toFixed(1); vol.value = Math.round(cl.iv * 100); }
+  compute();
+}
+function compute() {
+  const { contract: cl, T, prem, fwd, S } = st;
+  const M = +tgt.value, v = +vol.value / 100, q = Math.max(1, Math.round(+qty.value || 1));
+  document.getElementById("targetOut").textContent = fmt$(M) + " (" + ((M / S - 1) >= 0 ? "+" : "") + ((M / S - 1) * 100).toFixed(0) + "%)";
+  document.getElementById("myVolOut").textContent = vol.value + "%";
+  const be = cl.strike + prem;
+  const pm = probAbove(fwd, be, T, cl.iv), py = probAbove(M, be, T, v);
+  const ev = (expPayoff(M, cl.strike, T, v) - prem) * 100 * q;
+  // mean price needed for EV = 0 at your vol
+  let a = S * 0.3, b = S * 6; for (let k = 0; k < 60; k++) { const mid = (a + b) / 2; if (expPayoff(mid, cl.strike, T, v) > prem) b = mid; else a = mid; }
+  const need = (a + b) / 2;
+  const needAnn = Math.log(need / S) / T;
+  document.getElementById("oCost").textContent = fmt$(prem * 100 * q, 0);
+  document.getElementById("oPrem").textContent = `${fmt$(prem)}/share × 100 × ${q}`;
+  document.getElementById("oBE").textContent = fmt$(be);
+  document.getElementById("oBEpct").textContent = `${((be / S - 1) * 100 >= 0 ? "+" : "")}${((be / S - 1) * 100).toFixed(1)}% from ${fmt$(S)}`;
+  document.getElementById("oMax").textContent = "−" + fmt$(prem * 100 * q, 0);
+  document.getElementById("oPm").textContent = pct(pm);
+  document.getElementById("oPy").textContent = pct(py);
+  document.getElementById("oPyS").textContent = `mean ${fmt$(M, 0)}, vol ${vol.value}%`;
+  const evEl = document.getElementById("oEV"); evEl.textContent = (ev >= 0 ? "+" : "−") + fmt$(Math.abs(ev), 0);
+  document.getElementById("oEVs").textContent = `${(ev / (prem * 100 * q) * 100).toFixed(0)}% of cost, undiscounted`;
+  const gap = M / need - 1;
+  const badge = gap > 0.03 ? ["good", "Your view clears the bar"] : gap > -0.03 ? ["warn", "About break-even"] : ["crit", "Your view doesn't pay for the premium"];
+  document.getElementById("verdict").innerHTML = `<span class="badge ${badge[0]}">${badge[0] === "good" ? "✓" : badge[0] === "warn" ? "≈" : "✕"} ${badge[1]}</span> At ${vol.value}% vol you need NVDA to average about <b class="num">${fmt$(need)}</b> at expiry (${needAnn >= 0 ? "+" : ""}${(needAnn * 100).toFixed(0)}% a year from ${fmt$(S)}) just to break even on average. The market prices it at ${fmt$(fwd)} (+3.75% a year).`;
+  drawDist(M, v, be, need);
+}
+function drawDist(M, v, be, need) {
+  const { contract: cl, T, fwd, S, prem } = st;
+  const c = document.getElementById("dist");
+  const { s, w, h } = svgFor(c, 250);
+  const m = { l: 14, r: 14, t: 22, b: 26 };
+  const vmax = Math.max(v, cl.iv), sq = vmax * Math.sqrt(T);
+  const lo = Math.min(fwd, M) * Math.exp(-2.6 * sq), hi = Math.max(fwd, M) * Math.exp(2.6 * sq);
+  const x = p => m.l + (p - lo) / (hi - lo) * (w - m.l - m.r);
+  const K = 160, xs = Array.from({ length: K + 1 }, (_, i) => lo + (hi - lo) * i / K);
+  const fy = xs.map(p => lnPdf(p, M, T, v)), fm = xs.map(p => lnPdf(p, fwd, T, cl.iv));
+  const ymax = Math.max(...fy, ...fm) * 1.08;
+  const y = d => h - m.b - d / ymax * (h - m.t - m.b);
+  // ticks
+  const step = (hi - lo) > 300 ? 100 : (hi - lo) > 120 ? 50 : (hi - lo) > 50 ? 20 : 10;
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) { el("line", { x1: x(p), x2: x(p), y1: m.t, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(p), y: h - 8, "text-anchor": "middle" }, s).textContent = "$" + p; }
+  el("line", { x1: m.l, x2: w - m.r, y1: h - m.b, y2: h - m.b, stroke: css("--rule") }, s);
+  // profit zone under your curve
+  const zone = xs.map((p, i) => [p, fy[i]]).filter(([p]) => p >= be);
+  if (zone.length > 1) el("path", { d: `M${x(zone[0][0])} ${h - m.b} ` + zone.map(([p, d]) => `L${x(p).toFixed(1)} ${y(d).toFixed(1)}`).join(" ") + ` L${x(zone[zone.length - 1][0])} ${h - m.b} Z`, fill: css("--s1"), opacity: 0.18 }, s);
+  el("path", { d: xs.map((p, i) => (i ? "L" : "M") + x(p).toFixed(1) + " " + y(fm[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" }, s);
+  el("path", { d: xs.map((p, i) => (i ? "L" : "M") + x(p).toFixed(1) + " " + y(fy[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, s);
+  const vlines = [{ p: S, l: "Now " + fmt$(S, 0), c: "--ink-3", d: "2 3" }, { p: cl.strike, l: "Strike $" + cl.strike, c: "--ink-3", d: "2 3" }, { p: be, l: "Breakeven " + fmt$(be, 0), c: "--ink", d: "" }];
+  let lastX = -999, lane = 0;
+  vlines.sort((a, b) => a.p - b.p).forEach(vl => { if (vl.p < lo || vl.p > hi) return; const xx = x(vl.p); lane = (xx - lastX < 92) ? lane + 1 : 0; lastX = xx;
+    el("line", { x1: xx, x2: xx, y1: m.t - 4 + lane * 13, y2: h - m.b, stroke: css(vl.c), "stroke-width": vl.d ? 1 : 1.5, "stroke-dasharray": vl.d }, s);
+    el("text", { x: xx + 4, y: m.t + 4 + lane * 13, class: vl.d ? "lbl" : "strong" }, s).textContent = vl.l; });
+  // hover
+  const tip = tipFor(c);
+  const cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), visibility: "hidden" }, s);
+  const hit = el("rect", { x: m.l, y: 0, width: w - m.l - m.r, height: h, fill: "transparent" }, s);
+  const q = Math.max(1, Math.round(+qty.value || 1));
+  hit.addEventListener("mousemove", ev => {
+    const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width);
+    const p = lo + (px - m.l) / (w - m.l - m.r) * (hi - lo);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    const pl = (Math.max(p - cl.strike, 0) - prem) * 100 * q;
+    tip.innerHTML = `<div class="d">NVDA at expiry ${fmt$(p)}</div><div class="r"><span>P/L</span><b>${pl >= 0 ? "+" : "−"}${fmt$(Math.abs(pl), 0)}</b></div><div class="r"><span>Chance above, market</span><b>${pct(probAbove(fwd, p, T, cl.iv))}</b></div><div class="r"><span>Chance above, yours</span><b>${pct(probAbove(M, p, T, v))}</b></div>`;
+    placeTip(tip, c, px * (r.width / w), 30);
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+sel.addEventListener("change", () => setup(true));
+document.querySelectorAll("#spotSeg button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); spotIn.value = b.dataset.v; setup(true); }));
+spotIn.addEventListener("change", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === (+spotIn.value).toFixed(2))); setup(true); });
+tgt.addEventListener("input", compute); vol.addEventListener("input", compute); qty.addEventListener("input", compute);
+document.getElementById("resetTarget").addEventListener("click", () => { tgt.value = st.fwd.toFixed(1); compute(); });
+document.getElementById("resetVol").addEventListener("click", () => { vol.value = Math.round(st.contract.iv * 100); compute(); });
+
+// checklist
+const boxes = document.querySelectorAll("#checks input");
+boxes.forEach(b => b.addEventListener("change", () => { const k = [...boxes].filter(x => x.checked).length; document.getElementById("checkScore").textContent = `${k} of ${boxes.length} checked`; }));
+
+function drawAll() { drawPrice(); drawScen(); drawVol(); if (st.contract) compute(); }
+setup(true); drawAll();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+})();
+</script>
+</body>
+</html>
