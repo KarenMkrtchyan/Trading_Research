@@ -25,7 +25,7 @@ A one-page dashboard for deciding whether NVDA call options make sense going int
 
 ## Data and method
 
-- **Prices and options:** Webull daily bars (dividend-adjusted) and option snapshots taken after Friday's close (spot $138.81). All inputs are in the `NVDA_DATA` block at the top of the page script.
+- **Prices and options:** Webull daily bars (dividend-adjusted) and option snapshots taken after Friday's close (spot $138.81). All inputs are in the `NVDA_DATA` block in `scripts/template.html`.
 - **Filing:** NVIDIA Form 12b-25 (NT 10-Q), SEC EDGAR, Dec 4 2026.
 - **Consensus aggregates:** forward P/E and revision counts from S&P Capital IQ. The analyst target ($239 mean, 58 analysts) matches Webull's.
 - **Model:** lognormal prices at expiry with constant vol. Market view: drift = 3.75% risk-free, σ = option IV. Monday cost = Friday ask + the Black-Scholes value change from moving to the new spot and time, holding IV fixed. Expected P/L is undiscounted. It doesn't model the jump on 10-Q day.
@@ -33,5 +33,15 @@ A one-page dashboard for deciding whether NVDA call options make sense going int
 
 ## Files
 
-- `index.html`: the page, self-contained (data inline, vanilla JS and SVG, no build step).
+- `index.html`: the built page. Charts are pre-drawn into the HTML so they show even where JavaScript is off (some previews). In a browser the script redraws them with hover and runs the calculator.
+- `scripts/template.html`: the source: layout, inline data (`NVDA_DATA`) and chart code. Edit this, not `index.html`.
+- `scripts/build_page.mjs`: renders the template in headless Edge or Chrome and writes `index.html`.
 - `nvda-thumb.svg`: thumbnail for the repo index.
+
+## Rebuild
+
+```
+node scripts/build_page.mjs
+```
+
+Needs Node 22+ and Edge or Chrome installed.
