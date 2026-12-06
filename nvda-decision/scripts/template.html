@@ -10,7 +10,7 @@
 :root {
   --bg: #f7f8f6; --surface: #ffffff; --ink: #121513; --ink-2: #4a514c; --ink-3: #7b827d;
   --rule: #e2e5e1; --grid: #eceeeb;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #6d736f; --bar: #86b6ef; --band: #dbe8f8;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #6d736f; --band: #dbe8f8; --band2: #b5d0f0;
   --good: #0ca30c; --warn: #b77a00; --crit: #d03b3b;
   --font-display: "Familjen Grotesk", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -20,7 +20,7 @@
 @media (prefers-color-scheme: dark) { :root {
   --bg: #121413; --surface: #1a1c1b; --ink: #eef0ed; --ink-2: #bfc5c0; --ink-3: #8a918c;
   --rule: #2c302d; --grid: #242826;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #a3aaa5; --bar: #1c5cab; --band: #1d2a3a;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #a3aaa5; --band: #1d2a3a; --band2: #24476f;
   --good: #0ca30c; --warn: #fab219; --crit: #e66767; color-scheme: dark } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
@@ -54,13 +54,20 @@ header, section { display: grid; gap: 12px; min-width: 0; }
 .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .legend .ln { display: inline-block; width: 14px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
 .legend .ln.dash { border-top-style: dashed; }
-.chart { position: relative; width: 100%; min-width: 0; }
+.chart-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; min-height: 30px; }
+.hint { font-size: 12px; color: var(--ink-3); }
+.zoom-out { font: 500 13px var(--font-body); color: var(--bg); background: var(--s1); border: 0; border-radius: 8px; padding: 5px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.zoom-out[hidden] { display: none; }
+.zoom-out .zl { font: 400 12px var(--font-data); opacity: 0.85; }
+.zoom-out:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chart { position: relative; width: 100%; min-width: 0; user-select: none; -webkit-user-select: none; cursor: crosshair; touch-action: pan-y; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { font-family: var(--font-data); font-size: 11px; fill: var(--ink-3); }
 .chart text.lbl { fill: var(--ink-2); }
 .chart text.strong { fill: var(--ink); font-weight: 500; }
+.chart [data-tip] { cursor: help; }
 .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); padding: 8px 10px; font-size: 12px; min-width: 170px; max-width: 260px; z-index: 5; display: none; }
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); padding: 8px 10px; font-size: 12px; min-width: 180px; max-width: 280px; z-index: 5; display: none; }
 .tip .d { color: var(--ink-3); font-family: var(--font-data); margin-bottom: 4px; }
 .tip .r { display: flex; justify-content: space-between; gap: 14px; }
 .tip .r b { font-family: var(--font-data); font-weight: 500; }
@@ -73,7 +80,6 @@ th { font-weight: 600; color: var(--ink-2); }
 td.n, th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .takeaway { border-left: 3px solid var(--s1); padding: 2px 0 2px 12px; color: var(--ink); }
 
-/* calculator */
 .calc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
 @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
 .controls { display: grid; gap: 14px; align-content: start; }
@@ -84,12 +90,13 @@ select, input[type=number] { font: 500 14px var(--font-body); color: var(--ink);
 input[type=range] { width: 100%; accent-color: var(--s1); }
 .rowv { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .rowv output { font-family: var(--font-data); font-size: 14px; }
-.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); max-width: 100%; }
 .seg button { font: 500 13px var(--font-body); color: var(--ink-2); background: transparent; border: 0; padding: 6px 10px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--rule); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.seg button:focus-visible, select:focus-visible, input:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .linkbtn:focus-visible, .btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .linkbtn { font: 500 12.5px var(--font-body); color: var(--s1); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.btn { font: 500 13px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 11px; cursor: pointer; }
 .out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
 .out > div { background: var(--surface); padding: 10px 12px; display: grid; gap: 1px; min-width: 0; }
 .out .v { font-family: var(--font-data); font-size: 19px; font-variant-numeric: tabular-nums; }
@@ -99,7 +106,6 @@ input[type=range] { width: 100%; accent-color: var(--s1); }
 .verdict { font-size: 14px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
 .badge.good { color: var(--good); } .badge.warn { color: var(--warn); } .badge.crit { color: var(--crit); }
-
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 ul.pts { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
@@ -119,62 +125,61 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
   <a class="back" href="../">← Trading Research</a>
   <div class="eyebrow">NVDA · decision dashboard · data as of Fri Dec 4 2026 close, after hours to 8 pm ET</div>
   <h1>NVDA calls before the 10-Q: what you'd have to believe</h1>
-  <p class="lede">Earnings estimates keep rising and the stock trades at under 10× next year's expected earnings. But Nvidia's 10-Q is late, its internal controls have material weaknesses, and options are pricing a big move this week. This page lays out the numbers and lets you test any call against your own view. It doesn't make the call for you.</p>
+  <p class="lede">Earnings estimates keep rising and the stock trades at under 10× next year's expected earnings. But Nvidia's 10-Q is late, its internal controls have material weaknesses, and options are pricing a big move this week. This page lays out the numbers, prices the paths with math, and simulates any call against your own view. It doesn't make the call for you.</p>
+  <p class="hint">Every chart is interactive: hover for details (including events), drag across a chart to zoom, and double-click or use Zoom out to go back.</p>
+  <noscript><p class="takeaway">JavaScript is off, so you're seeing a static snapshot. Open the live page in a browser for hover, zoom, the calculator and the simulation.</p></noscript>
 </header>
 
 <div class="figs">
   <div class="fig"><span class="k">After hours, Fri</span><span class="v">$133.60</span><span class="s">−3.8% vs $138.81 close (−7.8% day)</span></div>
   <div class="fig"><span class="k">Expected move by Fri Dec 11</span><span class="v">±9%</span><span class="s">about $121–146; Dec 11 $135 straddle ≈ $12.40</span></div>
-  <div class="fig"><span class="k">10-Q deadline</span><span class="v">Wed Dec 9</span><span class="s">filing day priced at roughly ±8–9%</span></div>
+  <div class="fig"><span class="k">10-Q deadline</span><span class="v">Wed Dec 9</span><span class="s">implied filing-day move ≈ ±8.7% (1σ)</span></div>
   <div class="fig"><span class="k">Price / next-12-month EPS</span><span class="v">9.6×</span><span class="s">32.7× in Jun 2025 (S&amp;P Capital IQ consensus)</span></div>
 </div>
 
 <section>
   <h2>1. How we got here</h2>
-  <p class="sec-intro">From the October high to the Nov 20 low NVDA fell 48%. It bounced on Huang's reinstatement, then gave most of it back. Hover the line for daily closes; the numbered dots are events.</p>
+  <p class="sec-intro">From the October high to the Nov 20 low NVDA fell 48%. It bounced on Huang's reinstatement, then gave most of it back. Hover the numbered markers for each event; drag across November to pull the cluster apart.</p>
   <div class="card">
     <div class="panel-title"><h3>NVDA daily close, Jun–Dec 2026</h3><span class="sub">Webull daily bars, dividend-adjusted</span></div>
-    <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span>Daily close</span><span><span class="sw" style="background:var(--surface);border:2px solid var(--s1)"></span>Fri after hours $133.60</span><span><span class="ln dash" style="border-color:var(--ref)"></span>Nov 20 intraday low $124.30</span></div>
+    <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span>Daily close</span><span><span class="sw" style="background:var(--surface);border:2px solid var(--s1)"></span>Fri after hours $133.60</span><span><span class="ln dash" style="border-color:var(--ref)"></span>Nov 20 intraday low $124.30</span><span><span class="sw" style="background:var(--surface);border:1px solid var(--ink-3);border-radius:50%"></span>Event (hover)</span></div>
     <div class="chart" id="price"></div>
-    <details><summary>Event table</summary><table id="evTable"><thead><tr><th>#</th><th>Date</th><th class="n">Close</th><th>Event</th></tr></thead><tbody></tbody></table></details>
+    <details><summary>Event table</summary><table id="evTable"><thead><tr><th>#</th><th>Date</th><th class="n">Close</th><th class="n">Day</th><th>Event</th></tr></thead><tbody></tbody></table></details>
   </div>
 </section>
 
 <section>
-  <h2>2. Monday open: three paths</h2>
-  <p class="sec-intro">Ranges are measured from Friday's after-hours price. The shaded bands are what this week's options imply. A normal day (±1σ) covers all three paths. An open outside roughly $127–140 would mean new information arrived over the weekend.</p>
+  <h2>2. Monday open: three paths, priced</h2>
+  <p class="sec-intro">Each path's probability comes from a lognormal one-day move centered on Friday's after-hours price, not from a guess. Switch the volatility to see how much the answer depends on it. Hover anywhere on the price axis for the chance of opening below or above that price.</p>
   <div class="card">
-    <div class="panel-title"><h3>Where the open could land</h3><span class="sub">σ from Dec 11 implied vol of 79% ≈ 5% a day</span></div>
-    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>Options-implied range</span><span><span class="sw" style="background:var(--s2)"></span>A. Keeps falling</span><span><span class="sw" style="background:var(--ref)"></span>B. Waits for the 10-Q</span><span><span class="sw" style="background:var(--s1)"></span>C. Relief bounce</span></div>
+    <div class="panel-title"><h3>Where the open could land</h3>
+      <div class="seg" id="scenVolSeg" role="group" aria-label="Volatility for the one-day move"><button type="button" data-v="0.79" aria-pressed="true">Options IV 79%</button><button type="button" data-v="1.27" aria-pressed="false">20-day realized 127%</button><button type="button" data-v="0.50" aria-pressed="false">1-year realized 50%</button></div></div>
+    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>±1σ / ±2σ one-day range</span><span><span class="sw" style="background:var(--s2)"></span>A. Keeps falling</span><span><span class="sw" style="background:var(--ref)"></span>B. Waits for the 10-Q</span><span><span class="sw" style="background:var(--s1)"></span>C. Relief bounce</span></div>
     <div class="chart" id="scen"></div>
+    <p class="hint" id="scenNote"></p>
     <details><summary>Scenario table</summary>
-      <table><thead><tr><th>Path</th><th class="n">Open range</th><th>What would drive it</th><th>What to watch</th></tr></thead><tbody>
-        <tr><td>A. Keeps falling</td><td class="n">$125–131</td><td>Bad weekend headlines (investigation leaks, a Lutnick subpoena, export bill in the defense bill); semis keep selling</td><td>Does the $124.30 Nov 20 low hold?</td></tr>
-        <tr><td>B. Waits for the 10-Q</td><td class="n">$131–137</td><td>No news; holders sit tight until the filing</td><td>Volume vs Friday's 346M shares; IV stays near 75–80%</td></tr>
-        <tr><td>C. Relief bounce</td><td class="n">$137–143</td><td>Semis rebound, bargain hunters, or Nvidia says the 10-Q is on track</td><td>Does it get back to the $138.81 close? Does SMH confirm?</td></tr>
-        <tr><td>±1σ, one day</td><td class="n">$127.0–140.2</td><td colspan="2">IV 79% / √252 ≈ 4.95% of $133.60</td></tr>
-        <tr><td>Expected move to Dec 11</td><td class="n">$121.2–146.0</td><td colspan="2">Dec 11 $135 straddle ≈ $12.40 (9% of spot), centered on the after-hours price</td></tr>
-      </tbody></table></details>
+      <table><thead><tr><th>Path</th><th class="n">Open range</th><th class="n">Probability</th><th>What would drive it</th><th>What to watch</th></tr></thead><tbody id="scenTable"></tbody></table></details>
   </div>
   <p class="takeaway"><b>Friday wasn't only about Nvidia.</b> The semiconductor ETF (SMH) fell 6.0% and QQQ 2.6%, and both slipped further after hours (−1.9% and −1.0%). Most of NVDA's drop moved with the sector. What drove the sector selloff hasn't been checked yet.</p>
 </section>
 
 <section>
   <h2>3. Is volatility cheap or expensive?</h2>
-  <p class="sec-intro">A call is partly a bet on volatility. Implied vol (what you pay) is highest this week, because of the 10-Q. Realized vol (what the stock actually did) has been far higher over the last month and close to implied over a year.</p>
+  <p class="sec-intro">A call is partly a bet on volatility. Implied vol (what you pay) is highest this week because of the 10-Q. Realized vol (what the stock actually did) has been far higher over the last month and close to implied over a year. Hover a dot for its typical daily and weekly move.</p>
   <div class="card">
     <div class="panel-title"><h3>Implied vs realized volatility, annualized</h3><span class="sub">Implied: Webull ATM IV by expiry · Realized: Webull daily closes</span></div>
     <div class="legend"><span><span class="sw" style="background:var(--s1);border-radius:50%"></span>Implied (what options cost)</span><span><span class="sw" style="background:var(--s2);border-radius:50%"></span>Realized (what the stock did)</span></div>
     <div class="chart" id="vol"></div>
-    <details><summary>Volatility table</summary><table id="volTable"><thead><tr><th>Measure</th><th class="n">Annualized vol</th></tr></thead><tbody></tbody></table></details>
+    <details><summary>Volatility table, and how the 10-Q move is backed out</summary>
+      <table id="volTable"><thead><tr><th>Measure</th><th class="n">Annualized vol</th><th class="n">Typical day</th></tr></thead><tbody></tbody></table>
+      <p style="margin-top:8px">Implied 10-Q move: the Dec 11 options carry 78.75% vol over 5 trading days, total variance 0.7875² × 5/252 = 0.0123. If the 4 ordinary days run at a 55% baseline (0.55² × 4/252 = 0.0048), the filing day holds the remaining 0.0075, a one-day σ of √0.0075 ≈ 8.7%. The simulation in section 5 uses that as its default jump.</p></details>
   </div>
-  <p class="takeaway">If the next few weeks look like the last 20 days (127%), calls at 58–79% are cheap. If things calm down after the 10-Q, as the January IV of 58% implies, a short-dated call loses its event premium quickly, even if the stock goes nowhere.</p>
+  <p class="takeaway">If the next few weeks look like the last 20 days (127%), calls at 58–79% are cheap. If things calm down after the 10-Q, as January's 58% IV implies, a short-dated call loses its event premium quickly, even if the stock goes nowhere.</p>
 </section>
 
 <section>
-  <h2>4. Test a call against your view</h2>
-  <p class="sec-intro">Pick a contract, then set where you think NVDA will be at expiry and how volatile it'll be. The grey curve is the market's own distribution (option IV, drift = risk-free rate). The blue curve is yours. The question is whether your view beats the market's by enough to pay the premium.</p>
-  <noscript><p class="takeaway">The calculator needs JavaScript. Open the live page in a browser to use it.</p></noscript>
+  <h2>4. Test a call against your view (closed form)</h2>
+  <p class="sec-intro">Pick a contract, then set where you think NVDA will be at expiry and how volatile it'll be. The grey curve is the market's own distribution (option IV, drift = risk-free rate). The blue curve is yours. Hover the chart for the P/L and odds at any price.</p>
   <div class="card">
     <div class="calc">
       <div class="controls">
@@ -191,7 +196,7 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
           <button type="button" class="linkbtn" id="resetVol">Reset to contract IV</button></div>
         <div class="ctl"><label for="qty">Contracts</label><input type="number" id="qty" min="1" max="100" step="1" value="1"></div>
       </div>
-      <div style="display:grid; gap:12px; min-width:0; align-content:start">
+      <div style="display:grid; gap:10px; min-width:0; align-content:start">
         <div class="out">
           <div><span class="k">Est. cost at open</span><span class="v" id="oCost"></span><span class="s" id="oPrem"></span></div>
           <div><span class="k">Breakeven at expiry</span><span class="v" id="oBE"></span><span class="s" id="oBEpct"></span></div>
@@ -201,18 +206,58 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
           <div><span class="k">Expected P/L, your view</span><span class="v" id="oEV"></span><span class="s" id="oEVs"></span></div>
         </div>
         <p class="verdict" id="verdict"></p>
-        <div class="legend"><span><span class="ln dash" style="border-color:var(--ref)"></span>Market distribution</span><span><span class="ln" style="border-color:var(--s1)"></span>Your distribution</span><span><span class="sw" style="background:var(--s1);opacity:.25"></span>Your profit zone (above breakeven)</span></div>
+        <div class="legend"><span><span class="ln dash" style="border-color:var(--ref)"></span>Market distribution</span><span><span class="ln" style="border-color:var(--s1)"></span>Your distribution</span><span><span class="sw" style="background:var(--s1);opacity:.25"></span>Your profit zone</span></div>
         <div class="chart" id="dist"></div>
       </div>
     </div>
   </div>
   <details><summary>How the calculator works</summary>
-    <p style="margin-top:6px">Prices at expiry are lognormal. <b>Market view:</b> mean = spot × e<sup>rT</sup> with r = 3.75% and σ = the contract's implied vol. <b>Your view:</b> mean = your expected price, σ = your volatility. Cost at open = Friday's ask + (Black-Scholes value at your price on Monday − Black-Scholes value at $138.81 on Friday), using the contract's IV. That approximates Monday's ask if IV doesn't change; after a big gap IV usually moves too. Expected P/L is undiscounted, per contract (100 shares) × quantity, and ignores commissions. "Expected price you need" is the mean price at expiry where expected P/L = 0 at your volatility. It's a lognormal model with constant vol, so it doesn't capture the jump on 10-Q day.</p>
+    <p style="margin-top:6px">Prices at expiry are lognormal. <b>Market view:</b> mean = spot × e<sup>rT</sup> with r = 3.75% and σ = the contract's implied vol. <b>Your view:</b> mean = your expected price, σ = your volatility. Cost at open = Friday's ask + (Black-Scholes value at your price on Monday − Black-Scholes value at $138.81 on Friday), using the contract's IV. That approximates Monday's ask if IV doesn't change; after a big gap IV usually moves too. Expected P/L is undiscounted, per contract (100 shares) × quantity, and ignores commissions. "Expected price you need" is the mean price at expiry where expected P/L = 0 at your volatility. The closed form has no 10-Q jump; the simulation below adds it.</p>
   </details>
 </section>
 
 <section>
-  <h2>5. The case each way</h2>
+  <h2>5. Simulate it: Monte Carlo with the 10-Q jump</h2>
+  <p class="sec-intro">The same contract, price and expected price as above, run through thousands of daily price paths. Ordinary days use either a lognormal model or NVDA's own recent daily returns (bootstrap). Dec 9 adds a filing-day jump. Hover the fan for the price spread on any day, and the histogram for the odds of each P/L.</p>
+  <div class="card">
+    <div class="calc">
+      <div class="controls">
+        <div class="ctl"><span class="lab">Ordinary-day model</span>
+          <div class="seg" id="mcModel" role="group" aria-label="Simulation model"><button type="button" data-v="ln" aria-pressed="true">Lognormal</button><button type="button" data-v="b60" aria-pressed="false">Last 60 days</button><button type="button" data-v="b129" aria-pressed="false">Last 129 days</button></div>
+          <span class="hint" id="mcModelHint"></span></div>
+        <div class="ctl" id="mcVolCtl"><div class="rowv"><label for="mcVol">Base volatility (ordinary days)</label><output id="mcVolOut"></output></div>
+          <input type="range" id="mcVol" min="20" max="160" step="1" value="55"><span class="hint">55% ≈ the market's post-10-Q baseline</span></div>
+        <div class="ctl"><div class="rowv"><label for="mcJump">10-Q jump on Dec 9 (1σ)</label><output id="mcJumpOut"></output></div>
+          <input type="range" id="mcJump" min="0" max="25" step="0.1" value="8.7"><span class="hint">8.7% = implied by the Dec 11 options. Mean-preserving, so it widens outcomes without biasing them.</span></div>
+        <div class="ctl"><label for="mcN">Paths</label><select id="mcN"><option value="5000">5,000</option><option value="10000" selected>10,000</option><option value="25000">25,000</option></select></div>
+        <div class="ctl"><button type="button" class="btn" id="mcSeed">Re-run with a new seed</button><span class="hint" id="mcSeedInfo"></span></div>
+      </div>
+      <div style="display:grid; gap:10px; min-width:0; align-content:start">
+        <div class="out">
+          <div><span class="k">Chance of profit</span><span class="v" id="mPp"></span><span class="s" id="mPpS"></span></div>
+          <div><span class="k">Expected P/L</span><span class="v" id="mEV"></span><span class="s" id="mEVs"></span></div>
+          <div><span class="k">Expires worthless</span><span class="v" id="mZero"></span><span class="s">NVDA below the strike at expiry</span></div>
+          <div><span class="k">Median P/L</span><span class="v" id="mMed"></span><span class="s">half the paths do better</span></div>
+          <div><span class="k">5th–95th percentile P/L</span><span class="v" id="mRange"></span><span class="s">90% of paths land here</span></div>
+          <div><span class="k">Std. error of expected P/L</span><span class="v" id="mSE"></span><span class="s">simulation noise; more paths shrink it</span></div>
+        </div>
+        <p class="verdict" id="mcVerdict"></p>
+      </div>
+    </div>
+    <div class="panel-title" style="margin-top:6px"><h3>Simulated NVDA price paths to expiry</h3><span class="sub" id="fanSub"></span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--band)"></span>5th–95th percentile</span><span><span class="sw" style="background:var(--band2)"></span>25th–75th percentile</span><span><span class="ln" style="border-color:var(--s1)"></span>Median</span><span><span class="ln dash" style="border-color:var(--ink)"></span>Breakeven</span><span><span class="ln dash" style="border-color:var(--ink-3)"></span>Strike</span></div>
+    <div class="chart" id="fan"></div>
+    <div class="panel-title" style="margin-top:6px"><h3>Distribution of P/L at expiry</h3><span class="sub" id="histSub"></span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--s2)"></span>Loss</span><span><span class="sw" style="background:var(--s1)"></span>Profit</span><span><span class="ln dash" style="border-color:var(--ink)"></span>Expected P/L</span></div>
+    <div class="chart" id="hist"></div>
+  </div>
+  <details><summary>How the simulation works</summary>
+    <p style="margin-top:6px">Paths run one step per NYSE trading day from Monday Dec 7 to expiry (weekends and exchange holidays skipped). Every path starts at your purchase price and is centered so the average price at expiry equals your expected price from section 4. <b>Lognormal:</b> each day's log return is normal with the base volatility. <b>Bootstrap:</b> each day draws one of NVDA's actual daily log returns from the last 60 or 129 sessions (de-meaned), so fat tails and big gaps are kept as they happened. Those windows already contain the scandal's event days, so the jump defaults to 0 there. <b>10-Q jump:</b> on Dec 9 each path gets an extra log return drawn from N(−σ²/2, σ), which leaves the mean unchanged. P/L = (max(price − strike, 0) − cost at open) × 100 × contracts. Results use a fixed random seed, so they're reproducible; re-run to see the noise. Not modeled: the jump's direction (it's symmetric), IV changes before expiry, early exits, and commissions.</p>
+  </details>
+</section>
+
+<section>
+  <h2>6. The case each way</h2>
   <div class="two">
     <div class="card">
       <h3>For: the fundamentals are winning</h3>
@@ -238,7 +283,7 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
 </section>
 
 <section>
-  <h2>6. Calendar</h2>
+  <h2>7. Calendar</h2>
   <div class="card">
     <table><thead><tr><th>When</th><th>What</th><th>Why it matters for a call</th></tr></thead><tbody>
       <tr><td class="num">Mon Dec 7</td><td>Open; any weekend 8-K or news</td><td>Sets the starting price; the calculator's cost estimate depends on it</td></tr>
@@ -251,16 +296,17 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
 </section>
 
 <section>
-  <h2>7. Before you click buy</h2>
+  <h2>8. Before you click buy</h2>
   <p class="sec-intro">A checklist for a disciplined options trade. It doesn't say whether to buy.</p>
   <div class="card checks" id="checks">
-    <label><input type="checkbox"><span><b>I can say why my view beats the market's.</b> In the calculator, my expected price is above the "expected price you need" for a reason I can name, not just a hope.</span></label>
+    <label><input type="checkbox"><span><b>I can say why my view beats the market's.</b> My expected price is above the "expected price you need" for a reason I can name, not just a hope.</span></label>
+    <label><input type="checkbox"><span><b>The simulation agrees.</b> With the 10-Q jump on, expected P/L is still positive and well outside its standard error.</span></label>
     <label><input type="checkbox"><span><b>I've decided whether to hold through Dec 9.</b> Short-dated calls carry the 10-Q event premium; a quiet filing crushes it.</span></label>
     <label><input type="checkbox"><span><b>A total loss is acceptable.</b> The max loss shown above is money I can lose without changing my plans.</span></label>
     <label><input type="checkbox"><span><b>I've compared alternatives.</b> Shares (no time decay), a call spread (cheaper, capped), or a longer-dated call (less event premium per day).</span></label>
     <label><input type="checkbox"><span><b>I have an exit plan</b>: a price or date where I take profit or cut the position, written down before the trade.</span></label>
     <label><input type="checkbox"><span><b>I checked Monday's pre-market</b>: NVDA vs $133.60, SMH vs $432.25, and EDGAR for a weekend 8-K.</span></label>
-    <span id="checkScore">0 of 6 checked</span>
+    <span id="checkScore">0 of 7 checked</span>
   </div>
 </section>
 
@@ -272,9 +318,6 @@ footer { font-size: 12.5px; color: var(--ink-3); display: grid; gap: 6px; }
 </div>
 
 <script>
-// NVDA decision dashboard data. Snapshot: Fri Dec 4 2026 close; after-hours at 8 pm ET.
-// Prices: Webull daily bars (dividend-adjusted closes, rounded to cents).
-// Options: Webull option snapshots at Friday's close (spot $138.81). IV = Webull implied vol.
 window.NVDA_DATA = {
   asOf: "2026-12-04",
   close: 138.81,
@@ -355,256 +398,456 @@ window.NVDA_DATA = {
 const D = window.NVDA_DATA;
 if (!D) { document.querySelectorAll(".chart").forEach(c => c.textContent = "Chart data failed to load."); return; }
 const NS = "http://www.w3.org/2000/svg";
-const css = n => `var(${n})`;  // colors stay CSS variables so pre-rendered SVG follows the theme
-const fmt$ = (v, d = 2) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = id => document.getElementById(id);
+const css = n => `var(${n})`;  // colors stay CSS variables, so pre-rendered SVG follows the theme
+const fmt$ = (v, d = 2) => (v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn$ = (v, d = 0) => (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
-function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) { const v = String(attrs[k]); if ((k === "fill" || k === "stroke") && v.startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); } if (parent) parent.appendChild(e); return e; }
-function svgFor(container, h) { container.querySelectorAll("svg").forEach(s => s.remove()); const w = Math.max(280, container.clientWidth); const s = el("svg", { viewBox: `0 0 ${w} ${h}`, height: h, role: "img" }); container.prepend(s); return { s, w, h }; }
-function tipFor(container) { let t = container.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; container.appendChild(t); } return t; }
-function placeTip(t, container, x, y) { t.style.display = "block"; const cw = container.clientWidth, tw = t.offsetWidth; let left = x + 14; if (left + tw > cw) left = x - tw - 14; t.style.left = Math.max(0, left) + "px"; t.style.top = Math.max(0, y - 10) + "px"; }
+const spct = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%";
 const dateLabel = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const dateLabelY = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) { const v = String(attrs[k]); if ((k === "fill" || k === "stroke") && v.startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e); return e;
+}
+const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; };
 
-// math
-function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+// ---------- math ----------
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); }
 const N = x => 0.5 * (1 + erf(x / Math.SQRT2));
 function bsCall(S, K, T, r, v) { if (T <= 0) return Math.max(S - K, 0); const sq = v * Math.sqrt(T); const d1 = (Math.log(S / K) + (r + v * v / 2) * T) / sq; return S * N(d1) - K * Math.exp(-r * T) * N(d1 - sq); }
-// expected payoff with lognormal mean M
 function expPayoff(M, K, T, v) { const sq = v * Math.sqrt(T); const d1 = (Math.log(M / K) + sq * sq / 2) / sq; return M * N(d1) - K * N(d1 - sq); }
 function probAbove(M, X, T, v) { const sq = v * Math.sqrt(T); return N((Math.log(M / X) - sq * sq / 2) / sq); }
 function lnPdf(x, M, T, v) { const sq = v * Math.sqrt(T); const mu = Math.log(M) - sq * sq / 2; return Math.exp(-((Math.log(x) - mu) ** 2) / (2 * sq * sq)) / (x * sq * Math.sqrt(2 * Math.PI)); }
-const DAY = 86400000;
-const FRI_CLOSE = Date.UTC(2026, 11, 4, 21, 0);  // 4 pm ET
-const MON_OPEN = Date.UTC(2026, 11, 7, 14, 30);  // 9:30 am ET
-const expMs = s => Date.parse(s + "T21:00:00Z");
-
-// ---------- 1. price chart ----------
-function drawPrice() {
-  const c = document.getElementById("price");
-  const { s, w, h } = svgFor(c, 320);
-  const m = { l: 46, r: 92, t: 16, b: 26 };
-  const pts = D.closes, n = pts.length;
-  const x = i => m.l + (i / (n - 1 + 2)) * (w - m.l - m.r);
-  const yMin = 110, yMax = 250;
-  const y = v => m.t + (1 - (v - yMin) / (yMax - yMin)) * (h - m.t - m.b);
-  for (let v = 120; v <= 240; v += 20) { el("line", { x1: m.l, x2: w - m.r + 70, y1: y(v), y2: y(v), stroke: css("--grid") }, s); el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, s).textContent = "$" + v; }
-  let lastMonth = "";
-  pts.forEach((p, i) => { const mo = p[0].slice(0, 7); if (mo !== lastMonth) { lastMonth = mo; el("text", { x: x(i), y: h - 6, "text-anchor": "start" }, s).textContent = new Date(p[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }); } });
-  // Nov 20 low reference
-  el("line", { x1: m.l, x2: w - m.r + 70, y1: y(D.nov20Low), y2: y(D.nov20Low), stroke: css("--ref"), "stroke-dasharray": "4 4" }, s);
-  el("text", { x: w - m.r + 70, y: y(D.nov20Low) + 14, "text-anchor": "end", class: "lbl" }, s).textContent = "$124.30 low";
-  const path = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ");
-  el("path", { d: path, fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, s);
-  // after-hours
-  const ahx = x(n - 1 + 1.4);
-  el("line", { x1: x(n - 1), y1: y(D.close), x2: ahx, y2: y(D.afterHours), stroke: css("--s1"), "stroke-width": 1.5, "stroke-dasharray": "2 3" }, s);
-  el("circle", { cx: ahx, cy: y(D.afterHours), r: 5, fill: css("--surface"), stroke: css("--s1"), "stroke-width": 2 }, s);
-  el("text", { x: ahx + 9, y: y(D.afterHours) + 4, class: "strong" }, s).textContent = "AH $133.60";
-  el("text", { x: x(n - 1) + 6, y: y(D.close) - 8, class: "lbl" }, s).textContent = "$138.81";
-  // events
-  const idx = Object.fromEntries(pts.map((p, i) => [p[0], i]));
-  const tb = document.querySelector("#evTable tbody"); tb.innerHTML = "";
-  D.events.forEach((e, k) => {
-    const i = idx[e.date]; if (i === undefined) return;
-    const cx = x(i), cy = y(pts[i][1]);
-    const up = k % 2 === 0;
-    const ly = up ? cy - 22 : cy + 26;
-    el("line", { x1: cx, x2: cx, y1: cy, y2: up ? ly + 6 : ly - 12, stroke: css("--ink-3"), "stroke-width": 1 }, s);
-    el("circle", { cx, cy, r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, s);
-    el("circle", { cx, cy: up ? ly - 4 : ly - 4, r: 8, fill: css("--surface"), stroke: css("--ink-3") }, s);
-    el("text", { x: cx, y: ly, "text-anchor": "middle", class: "strong", style: "font-size:10px" }, s).textContent = k + 1;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${k + 1}</td><td>${dateLabel(e.date)}</td><td class="n">${fmt$(pts[i][1])}</td><td><b>${e.label}.</b> ${e.text}</td>`;
-    tb.appendChild(tr);
-  });
-  // hover
-  const tip = tipFor(c);
-  const cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), "stroke-width": 1, visibility: "hidden" }, s);
-  const dot = el("circle", { r: 5, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }, s);
-  const hit = el("rect", { x: m.l, y: 0, width: w - m.l - m.r + 70, height: h, fill: "transparent" }, s);
-  hit.addEventListener("mousemove", ev => {
-    const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width);
-    let i = Math.round((px - m.l) / ((w - m.l - m.r) / (n - 1 + 2)));
-    const isAH = i >= n; i = Math.max(0, Math.min(n - 1, i));
-    const cx = isAH ? ahx : x(i), val = isAH ? D.afterHours : pts[i][1];
-    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
-    dot.setAttribute("cx", cx); dot.setAttribute("cy", y(val)); dot.setAttribute("visibility", "visible");
-    const prev = isAH ? D.close : (i > 0 ? pts[i - 1][1] : null);
-    const ch = prev ? (val / prev - 1) : null;
-    const ev2 = isAH ? null : D.events.find(e => e.date === pts[i][0]);
-    tip.innerHTML = `<div class="d">${isAH ? "Fri Dec 4, after hours" : dateLabel(pts[i][0])}</div><div class="r"><span>${isAH ? "Last" : "Close"}</span><b>${fmt$(val)}</b></div>` +
-      (ch !== null ? `<div class="r"><span>${isAH ? "vs close" : "Day"}</span><b>${(ch >= 0 ? "+" : "") + (ch * 100).toFixed(1)}%</b></div>` : "") +
-      (ev2 ? `<div class="t"><b>${ev2.label}.</b> ${ev2.text}</div>` : "");
-    placeTip(tip, c, cx * (r.width / w), y(val) * (r.height / h));
-  });
-  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+function niceTicks(lo, hi, n) {
+  const raw = (hi - lo) / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 2.25 ? 2 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * p;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); return out;
 }
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DAY = 86400000;
+const FRI_CLOSE = Date.UTC(2026, 11, 4, 21, 0), MON_OPEN = Date.UTC(2026, 11, 7, 14, 30);
+const expMs = s => Date.parse(s + "T21:00:00Z");
+const HOLIDAYS = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
+function tradingDays(fromIso, toIso) { const out = []; for (let t = Date.parse(fromIso + "T12:00:00Z"); t <= Date.parse(toIso + "T12:00:00Z"); t += DAY) { const d = new Date(t), iso = d.toISOString().slice(0, 10), wd = d.getUTCDay(); if (wd && wd < 6 && !HOLIDAYS.has(iso)) out.push(iso); } return out; }
+
+// ---------- interactive chart engine ----------
+// makeChart(container, spec): SVG chart with a zoomable x axis.
+//   spec.full [x0,x1], spec.height (number|fn), spec.margin {l,r,t,b}, spec.clipPlot (clip marks to the plot box; default clips x only)
+//   spec.xTicks(a,b,w) -> [{v,l}] (optional; default nice numbers formatted by spec.xFormat)
+//   spec.draw(ctx): draw into ctx.g (clipped to the plot) and ctx.top (labels); ctx.yAxis(lo,hi,fmt) returns a y scale
+//   spec.hover(ctx, xValue) -> {x, html, dot:{y,color}} for the crosshair tooltip (optional)
+//   ctx.tip(node, html): any mark with a tip shows it on hover (events, bars, dots, reference lines)
+// Drag across the plot to zoom; Zoom out steps back; double-click resets.
+const charts = [];
+function tipFor(container) { let t = container.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; container.appendChild(t); } t.style.display = "none"; return t; }
+function placeTip(t, container, x, y) { t.style.display = "block"; const cw = container.clientWidth, tw = t.offsetWidth, th = t.offsetHeight; let left = x + 14; if (left + tw > cw) left = x - tw - 14; let top = y - 10; if (top + th > container.clientHeight + 40) top = container.clientHeight + 40 - th; t.style.left = Math.max(0, left) + "px"; t.style.top = Math.max(-10, top) + "px"; }
+function makeChart(container, spec) {
+  const uid = "c" + charts.length;
+  let tools = container.previousElementSibling;
+  if (!tools || !tools.classList.contains("chart-tools")) { tools = document.createElement("div"); tools.className = "chart-tools"; container.before(tools); }
+  tools.innerHTML = `<span class="hint">${spec.hint || "Hover for details · drag across the chart to zoom · double-click to reset"}</span><button type="button" class="zoom-out" hidden><span aria-hidden="true">⤢</span> Zoom out <span class="zl"></span></button>`;
+  const btn = tools.querySelector(".zoom-out"), zl = tools.querySelector(".zl");
+  const tip = tipFor(container);
+  const st = { zoom: null, stack: [], ctx: null, drag: null };
+  function render() {
+    container.querySelectorAll("svg").forEach(s => s.remove());
+    tip.style.display = "none";
+    const w = Math.max(300, container.clientWidth); api.lastW = container.clientWidth; const h = typeof spec.height === "function" ? spec.height() : spec.height, m = spec.margin;
+    const [a, b] = st.zoom || spec.full;
+    const s = el("svg", { viewBox: `0 0 ${w} ${h}`, height: h, role: "img", "aria-label": spec.label || "" });
+    container.prepend(s);
+    const x = v => m.l + (v - a) / (b - a) * (w - m.l - m.r);
+    const xinv = px => a + (px - m.l) / (w - m.l - m.r) * (b - a);
+    const cp = el("clipPath", { id: uid + "clip" }, el("defs", {}, s)); el("rect", spec.clipPlot ? { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b } : { x: m.l, y: 0, width: w - m.l - m.r, height: h }, cp);
+    const grid = el("g", {}, s);
+    el("rect", { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, fill: "transparent" }, s);
+    const g = el("g", { "clip-path": `url(#${uid}clip)` }, s);
+    const top = el("g", {}, s);
+    const ctx = { s, w, h, m, a, b, x, xinv, g, top, grid, tips: [],
+      tip(node, html) { node.setAttribute("data-tip", ctx.tips.push(html) - 1); return node; },
+      yAxis(lo, hi, fmt, n = 5) {
+        const y = v => m.t + (1 - (v - lo) / (hi - lo)) * (h - m.t - m.b);
+        niceTicks(lo, hi, n).forEach(v => { el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: css("--grid") }, grid); if (fmt) txt(grid, m.l - 8, y(v) + 4, fmt(v), { "text-anchor": "end" }); });
+        ctx.y = y; return y;
+      } };
+    const ticks = spec.xTicks ? spec.xTicks(a, b, w) : niceTicks(a, b, Math.max(3, Math.floor((w - m.l - m.r) / 90))).map(v => ({ v, l: (spec.xFormat || String)(v) }));
+    ticks.forEach(t => { if (t.v < a || t.v > b) return; if (!spec.noXGrid) el("line", { x1: x(t.v), x2: x(t.v), y1: m.t, y2: h - m.b, stroke: css("--grid") }, grid); txt(grid, x(t.v), h - 8, t.l, { "text-anchor": "middle" }); });
+    spec.draw(ctx);
+    st.cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, s);
+    st.dot = el("circle", { r: 5, stroke: css("--surface"), "stroke-width": 2, visibility: "hidden", "pointer-events": "none" }, s);
+    st.sel = el("rect", { y: m.t, height: h - m.t - m.b, fill: css("--s1"), opacity: 0.14, visibility: "hidden", "pointer-events": "none" }, s);
+    st.ctx = ctx;
+    btn.hidden = !st.zoom; zl.textContent = st.zoom && spec.zoomLabel ? spec.zoomLabel(a, b) : "";
+    bind(s);
+  }
+  function hide() { tip.style.display = "none"; if (st.cross) { st.cross.setAttribute("visibility", "hidden"); st.dot.setAttribute("visibility", "hidden"); } }
+  function pos(e, s) { const r = s.getBoundingClientRect(), c = st.ctx; return { x: (e.clientX - r.left) * (c.w / r.width), y: (e.clientY - r.top) * (c.h / r.height), sx: r.width / c.w, sy: r.height / c.h }; }
+  function hover(e, p) {
+    const c = st.ctx, t = e.target.closest && e.target.closest("[data-tip]");
+    if (t && c.tips[+t.getAttribute("data-tip")] != null) { st.cross.setAttribute("visibility", "hidden"); st.dot.setAttribute("visibility", "hidden"); tip.innerHTML = c.tips[+t.getAttribute("data-tip")]; placeTip(tip, container, p.x * p.sx, p.y * p.sy); return; }
+    if (!spec.hover || p.x < c.m.l || p.x > c.w - c.m.r) { hide(); return; }
+    const r = spec.hover(c, c.xinv(p.x)); if (!r) { hide(); return; }
+    const cx = r.x != null ? c.x(r.x) : p.x;
+    st.cross.setAttribute("x1", cx); st.cross.setAttribute("x2", cx); st.cross.setAttribute("visibility", "visible");
+    if (r.dot) { st.dot.setAttribute("cx", cx); st.dot.setAttribute("cy", r.dot.y); st.dot.style.fill = r.dot.color || css("--s1"); st.dot.setAttribute("visibility", "visible"); } else st.dot.setAttribute("visibility", "hidden");
+    tip.innerHTML = r.html; placeTip(tip, container, cx * p.sx, (r.dot ? r.dot.y : p.y) * p.sy);
+  }
+  function bind(s) {
+    s.addEventListener("pointerdown", e => { if (e.button !== 0) return; const p = pos(e, s), c = st.ctx; if (p.x < c.m.l || p.x > c.w - c.m.r) return; st.drag = { x0: p.x }; try { s.setPointerCapture(e.pointerId); } catch {} });
+    s.addEventListener("pointermove", e => {
+      const p = pos(e, s), c = st.ctx;
+      if (st.drag) { const x0 = Math.max(c.m.l, Math.min(st.drag.x0, p.x)), x1 = Math.min(c.w - c.m.r, Math.max(st.drag.x0, p.x)); st.sel.setAttribute("x", x0); st.sel.setAttribute("width", x1 - x0); st.sel.setAttribute("visibility", x1 - x0 > 3 ? "visible" : "hidden"); hide(); return; }
+      hover(e, p);
+    });
+    s.addEventListener("pointerup", e => {
+      if (!st.drag) return; const p = pos(e, s), c = st.ctx, x0 = st.drag.x0; st.drag = null; st.sel.setAttribute("visibility", "hidden");
+      if (Math.abs(p.x - x0) < 6) { hover(e, p); return; }
+      const [f0, f1] = spec.full; let v0 = Math.max(f0, c.xinv(Math.min(x0, p.x))), v1 = Math.min(f1, c.xinv(Math.max(x0, p.x)));
+      const minSpan = spec.minSpan || (f1 - f0) / 200; if (v1 - v0 < minSpan) { const mid = (v0 + v1) / 2; v0 = mid - minSpan / 2; v1 = mid + minSpan / 2; }
+      st.stack.push(st.zoom); st.zoom = [v0, v1]; render();
+    });
+    s.addEventListener("pointerleave", () => { if (!st.drag) hide(); });
+    s.addEventListener("dblclick", () => api.reset());
+  }
+  btn.addEventListener("click", () => { st.zoom = st.stack.pop() || null; render(); });
+  const api = { container, lastW: 0, render, reset() { st.zoom = null; st.stack = []; render(); }, setFull(f) { spec.full = f; st.zoom = null; st.stack = []; render(); }, spec };
+  charts.push(api); render(); return api;
+}
+
+// ---------- 1. price ----------
+const P = D.closes, nP = P.length, AHX = nP - 1 + 1.4;
+const idxOf = Object.fromEntries(P.map((p, i) => [p[0], i]));
+const clampI = i => Math.max(0, Math.min(nP - 1, i));
+const evTip = (e, k) => { const i = idxOf[e.date], ch = i > 0 ? P[i][1] / P[i - 1][1] - 1 : 0; return `<div class="d">Event ${k + 1} · ${dateLabelY(e.date)}</div><div class="r"><span>Close</span><b>${fmt$(P[i][1])}</b></div><div class="r"><span>Day</span><b>${spct(ch)}</b></div><div class="t"><b>${e.label}.</b> ${e.text}</div>`; };
+(function eventTable() { const tb = document.querySelector("#evTable tbody"); tb.innerHTML = ""; D.events.forEach((e, k) => { const i = idxOf[e.date], ch = i > 0 ? P[i][1] / P[i - 1][1] - 1 : 0; const tr = document.createElement("tr"); tr.innerHTML = `<td>${k + 1}</td><td>${dateLabel(e.date)}</td><td class="n">${fmt$(P[i][1])}</td><td class="n">${spct(ch)}</td><td><b>${e.label}.</b> ${e.text}</td>`; tb.appendChild(tr); }); })();
+makeChart($("price"), {
+  label: "NVDA daily close with events", height: 350, margin: { l: 50, r: 104, t: 34, b: 26 }, full: [-0.5, nP - 1 + 2.4], minSpan: 4,
+  xTicks(a, b, w) {
+    const out = [];
+    if (b - a > 70) { let last = ""; P.forEach((p, i) => { const mo = p[0].slice(0, 7); if (mo !== last) { last = mo; out.push({ v: i, l: new Date(p[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) }); } }); }
+    else { const step = Math.max(1, Math.ceil((b - a) / Math.max(3, (w - 160) / 74))); for (let i = Math.max(0, Math.ceil(a)); i <= Math.min(nP - 1, b); i += step) out.push({ v: i, l: dateLabel(P[i][0]) }); }
+    return out;
+  },
+  zoomLabel: (a, b) => `${dateLabel(P[clampI(Math.ceil(a))][0])} – ${b > nP - 0.5 ? "after hours" : dateLabel(P[clampI(Math.floor(b))][0])}`,
+  draw(c) {
+    const i0 = clampI(Math.floor(c.a)), i1 = clampI(Math.ceil(c.b));
+    const vals = P.slice(i0, i1 + 1).map(p => p[1]); if (c.b >= nP - 1) vals.push(D.afterHours);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(2, (hi - lo) * 0.1); lo -= pad; hi += pad * 1.8;
+    const y = c.yAxis(lo, hi, v => "$" + v.toFixed(0));
+    if (D.nov20Low > lo && D.nov20Low < hi) {
+      el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: y(D.nov20Low), y2: y(D.nov20Low), stroke: css("--ref"), "stroke-dasharray": "4 4" }, c.g);
+      c.tip(txt(c.top, c.w - c.m.r + 6, y(D.nov20Low) + 4, "$124.30 low"), `<div class="d">Nov 20 2026, intraday</div><div class="r"><span>Low</span><b>$124.30</b></div><div class="t">The year's low so far. Path A on Monday would retest it.</div>`);
+    }
+    el("path", { d: P.map((p, i) => (i ? "L" : "M") + c.x(i).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round" }, c.g);
+    el("line", { x1: c.x(nP - 1), y1: y(D.close), x2: c.x(AHX), y2: y(D.afterHours), stroke: css("--s1"), "stroke-width": 1.5, "stroke-dasharray": "2 3" }, c.g);
+    const ahTip = `<div class="d">Fri Dec 4, after hours to 8 pm ET</div><div class="r"><span>Last</span><b>$133.60</b></div><div class="r"><span>vs close</span><b>−3.8%</b></div><div class="r"><span>AH low</span><b>$133.28</b></div><div class="t">16.3M shares traded after hours.</div>`;
+    c.tip(el("circle", { cx: c.x(AHX), cy: y(D.afterHours), r: 5, fill: css("--surface"), stroke: css("--s1"), "stroke-width": 2 }, c.g), ahTip);
+    if (c.x(AHX) <= c.w - c.m.r + 1) { c.tip(txt(c.top, c.x(AHX) + 9, y(D.afterHours) + 4, "AH $133.60", { class: "strong" }), ahTip); txt(c.top, Math.min(c.x(nP - 1), c.w - c.m.r) + 6, y(D.close) - 9, "$138.81", { class: "lbl" }); }
+    D.events.forEach((e, k) => {
+      const i = idxOf[e.date]; if (i === undefined || i < c.a - 0.5 || i > c.b + 0.5) return;
+      const cx = c.x(i), cy = y(P[i][1]), up = k % 2 === 0, by = up ? cy - 24 : cy + 24;
+      const gr = el("g", {}, c.g);
+      el("line", { x1: cx, x2: cx, y1: cy, y2: up ? by + 8 : by - 8, stroke: css("--ink-3"), "stroke-width": 1 }, gr);
+      el("circle", { cx, cy, r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, gr);
+      el("circle", { cx, cy: by, r: 8.5, fill: css("--surface"), stroke: css("--ink-3") }, gr);
+      txt(gr, cx, by + 3.5, String(k + 1), { "text-anchor": "middle", class: "strong", style: "font-size:10px" });
+      el("rect", { x: cx - 12, y: Math.min(cy, by) - 12, width: 24, height: Math.abs(by - cy) + 24, fill: "transparent" }, gr);
+      c.tip(gr, evTip(e, k));
+    });
+  },
+  hover(c, xv) {
+    if (xv > nP - 1 + 0.7) return { x: AHX, dot: { y: c.y(D.afterHours) }, html: `<div class="d">Fri Dec 4, after hours</div><div class="r"><span>Last</span><b>$133.60</b></div><div class="r"><span>vs close</span><b>−3.8%</b></div>` };
+    const i = clampI(Math.round(xv)), v = P[i][1], ch = i > 0 ? v / P[i - 1][1] - 1 : null, ev = D.events.findIndex(e => e.date === P[i][0]);
+    const fromHigh = v / Math.max(...P.slice(0, i + 1).map(p => p[1])) - 1;
+    return { x: i, dot: { y: c.y(v) }, html: `<div class="d">${dateLabelY(P[i][0])}</div><div class="r"><span>Close</span><b>${fmt$(v)}</b></div>` + (ch !== null ? `<div class="r"><span>Day</span><b>${spct(ch)}</b></div>` : "") + `<div class="r"><span>From high so far</span><b>${spct(fromHigh)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(D.afterHours / v - 1)}</b></div>` + (ev >= 0 ? `<div class="t"><b>Event ${ev + 1}: ${D.events[ev].label}.</b> ${D.events[ev].text}</div>` : "") };
+  }
+});
 
 // ---------- 2. scenarios ----------
-function drawScen() {
-  const c = document.getElementById("scen");
-  const rows = [
-    { name: "±2σ one day", lo: 120.4, hi: 146.8, kind: "band", text: "About 95% of normal one-day moves at 79% IV." },
-    { name: "±1σ one day", lo: 127.0, hi: 140.2, kind: "band", text: "About 68% of normal one-day moves at 79% IV." },
-    { name: "Move by Dec 11", lo: 121.2, hi: 146.0, kind: "band", text: "Dec 11 $135 straddle ≈ $12.40, about ±9%. Covers the 10-Q deadline." },
-    { name: "A. Keeps falling", lo: 125, hi: 131, kind: "a", text: "Bad weekend headlines, semis keep selling. Tests the $124.30 low." },
-    { name: "B. Waits for 10-Q", lo: 131, hi: 137, kind: "b", text: "No news. Holders sit tight until the filing." },
-    { name: "C. Relief bounce", lo: 137, hi: 143, kind: "c", text: "Sector rebounds, value buyers, or Nvidia says the 10-Q is on track." }
-  ];
-  const rowH = 30, m = { l: 130, r: 16, t: 26, b: 26 };
-  const { s, w, h } = svgFor(c, m.t + rows.length * rowH + m.b);
-  const lo = 115, hi = 152;
-  const x = v => m.l + (v - lo) / (hi - lo) * (w - m.l - m.r);
-  for (let v = 115; v <= 150; v += 5) { el("line", { x1: x(v), x2: x(v), y1: m.t - 6, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(v), y: h - 8, "text-anchor": "middle" }, s).textContent = "$" + v; }
-  const color = { band: css("--band"), a: css("--s2"), b: css("--ref"), c: css("--s1") };
-  const tip = tipFor(c);
-  rows.forEach((rw, i) => {
-    const yy = m.t + i * rowH + 6, bh = rw.kind === "band" ? 18 : 14, by = yy + (18 - bh) / 2;
-    el("text", { x: m.l - 10, y: yy + 13, "text-anchor": "end", class: "lbl" }, s).textContent = rw.name;
-    const r = el("rect", { x: x(rw.lo), y: by, width: x(rw.hi) - x(rw.lo), height: bh, rx: 4, fill: color[rw.kind] }, s);
-    el("text", { x: x(rw.lo) - 4, y: yy + 13, "text-anchor": "end" }, s).textContent = "$" + rw.lo.toFixed(rw.lo % 1 ? 1 : 0);
-    el("text", { x: x(rw.hi) + 4, y: yy + 13 }, s).textContent = "$" + rw.hi.toFixed(rw.hi % 1 ? 1 : 0);
-    const hit = el("rect", { x: x(rw.lo) - 6, y: yy - 4, width: x(rw.hi) - x(rw.lo) + 12, height: 26, fill: "transparent" }, s);
-    hit.addEventListener("mousemove", ev => { const bb = c.getBoundingClientRect(); tip.innerHTML = `<div class="d">${rw.name}</div><div class="r"><span>Range</span><b>$${rw.lo}–${rw.hi}</b></div><div class="r"><span>vs AH $133.60</span><b>${((rw.lo / 133.6 - 1) * 100).toFixed(1)}% to ${((rw.hi / 133.6 - 1) * 100 >= 0 ? "+" : "") + ((rw.hi / 133.6 - 1) * 100).toFixed(1)}%</b></div><div class="t">${rw.text}</div>`; placeTip(tip, c, ev.clientX - bb.left, ev.clientY - bb.top); });
-    hit.addEventListener("mouseleave", () => tip.style.display = "none");
-  });
-  const refs = [{ v: D.afterHours, l: "AH $133.60", dash: "", strong: true }, { v: D.close, l: "Fri close", dash: "4 4" }, { v: D.nov20Low, l: "Nov 20 low", dash: "4 4" }];
-  refs.forEach(rf => { el("line", { x1: x(rf.v), x2: x(rf.v), y1: m.t - 8, y2: h - m.b, stroke: rf.strong ? css("--ink") : css("--ref"), "stroke-width": rf.strong ? 1.5 : 1, "stroke-dasharray": rf.dash, "pointer-events": "none" }, s);
-    el("text", { x: x(rf.v), y: m.t - 12, "text-anchor": "middle", class: rf.strong ? "strong" : "lbl" }, s).textContent = rf.l; });
+const SC = [
+  { name: "A. Keeps falling", lo: 125, hi: 131, col: "--s2", drive: "Bad weekend headlines (investigation leaks, a Lutnick subpoena, export bill in the defense bill); semis keep selling", watch: "Does the $124.30 Nov 20 low hold?" },
+  { name: "B. Waits for 10-Q", lo: 131, hi: 137, col: "--ref", drive: "No news; holders sit tight until the filing", watch: "Volume vs Friday's 346M shares; IV stays near 75–80%" },
+  { name: "C. Relief bounce", lo: 137, hi: 143, col: "--s1", drive: "Semis rebound, bargain hunters, or Nvidia says the 10-Q is on track", watch: "Does it get back to the $138.81 close? Does SMH confirm?" }
+];
+let scenVol = 0.79;
+const sd1 = () => scenVol / Math.sqrt(252);
+const pBelow = p => N(Math.log(p / D.afterHours) / sd1() + sd1() / 2);   // lognormal, mean = AH price
+function scenNote() {
+  const pa = pBelow(125), pc = 1 - pBelow(143);
+  $("scenNote").textContent = `At ${Math.round(scenVol * 100)}% vol a typical day is ±${(sd1() * 100).toFixed(1)}%. Chance the open is below $125: ${pct(pa)}; above $143: ${pct(pc)}; inside the three paths: ${pct(1 - pa - pc)}.`;
+  $("scenTable").innerHTML = SC.map(s => `<tr><td>${s.name}</td><td class="n">$${s.lo}–${s.hi}</td><td class="n">${pct(pBelow(s.hi) - pBelow(s.lo))}</td><td>${s.drive}</td><td>${s.watch}</td></tr>`).join("") +
+    `<tr><td>Below all paths</td><td class="n">&lt; $125</td><td class="n">${pct(pa)}</td><td colspan="2">Retest or break of the Nov 20 low</td></tr><tr><td>Above all paths</td><td class="n">&gt; $143</td><td class="n">${pct(pc)}</td><td colspan="2">Needs weekend news</td></tr>`;
 }
+const scenChart = makeChart($("scen"), {
+  label: "Monday open scenarios with probabilities", height: 34 + 6 * 30 + 26, margin: { l: 150, r: 56, t: 34, b: 26 }, full: [108, 162], minSpan: 2,
+  xFormat: v => "$" + v, zoomLabel: (a, b) => `$${a.toFixed(1)}–${b.toFixed(1)}`,
+  draw(c) {
+    const s = sd1(), A = D.afterHours, q = z => A * Math.exp(z * s - s * s / 2);
+    const rows = [
+      { name: "±2σ one day", lo: q(-2), hi: q(2), band: true, text: "About 95% of one-day moves." },
+      { name: "±1σ one day", lo: q(-1), hi: q(1), band: true, text: "About 68% of one-day moves." },
+      { name: "Move by Dec 11", lo: 121.2, hi: 146.0, band: true, text: "From the Dec 11 $135 straddle (≈$12.40, ±9%). Covers the 10-Q deadline; fixed, not tied to the vol switch." },
+      ...SC
+    ];
+    rows.forEach((r, i) => {
+      const yy = c.m.t + i * 30 + 6, bh = r.band ? 18 : 14, by = yy + (18 - bh) / 2;
+      txt(c.top, c.m.l - 10, yy + 13, r.name, { "text-anchor": "end", class: "lbl" });
+      const prob = r.band ? null : pBelow(r.hi) - pBelow(r.lo);
+      const bar = el("rect", { x: c.x(r.lo), y: by, width: Math.max(1, c.x(r.hi) - c.x(r.lo)), height: bh, rx: 4, fill: r.band ? css("--band") : css(r.col) }, c.g);
+      txt(c.g, c.x(r.lo) - 4, yy + 13, "$" + r.lo.toFixed(r.band ? 1 : 0), { "text-anchor": "end" });
+      txt(c.g, c.x(r.hi) + 4, yy + 13, "$" + r.hi.toFixed(r.band ? 1 : 0));
+      if (prob !== null) txt(c.top, c.w - c.m.r + 8, yy + 13, pct(prob), { class: "strong" });
+      c.tip(bar, `<div class="d">${r.name}</div><div class="r"><span>Range</span><b>$${r.lo.toFixed(1)}–${r.hi.toFixed(1)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(r.lo / A - 1)} to ${spct(r.hi / A - 1)}</b></div>` + (prob !== null ? `<div class="r"><span>Probability at ${Math.round(scenVol * 100)}% vol</span><b>${pct(prob, 1)}</b></div><div class="t">${r.drive}</div><div class="t">Watch: ${r.watch}</div>` : `<div class="t">${r.text}</div>`));
+    });
+    [{ v: D.afterHours, l: "AH $133.60", strong: true, t: "Friday's last after-hours trade. All probabilities are centered here." },
+     { v: D.close, l: "Fri close", t: "$138.81 regular-session close." },
+     { v: D.nov20Low, l: "Nov 20 low", t: "$124.30 intraday low on Nov 20." }].forEach(rf => {
+      const xx = c.x(rf.v); if (rf.v < c.a || rf.v > c.b) return;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 8, y2: c.h - c.m.b, stroke: rf.strong ? css("--ink") : css("--ref"), "stroke-width": rf.strong ? 1.5 : 1, "stroke-dasharray": rf.strong ? "" : "4 4" }, c.g);
+      const hitTip = `<div class="d">${rf.l}</div><div class="r"><span>Price</span><b>${fmt$(rf.v)}</b></div><div class="r"><span>Chance open is below</span><b>${pct(pBelow(rf.v), 1)}</b></div><div class="t">${rf.t}</div>`;
+      c.tip(txt(c.top, xx, c.m.t - 14, rf.l, { "text-anchor": "middle", class: rf.strong ? "strong" : "lbl" }), hitTip);
+    });
+  },
+  hover(c, p) {
+    const b = pBelow(p);
+    return { x: p, html: `<div class="d">Monday open at ${fmt$(p)}</div><div class="r"><span>Chance below</span><b>${pct(b, 1)}</b></div><div class="r"><span>Chance above</span><b>${pct(1 - b, 1)}</b></div><div class="r"><span>vs AH $133.60</span><b>${spct(p / D.afterHours - 1)}</b></div><div class="t">Lognormal one-day move at ${Math.round(scenVol * 100)}% vol.</div>` };
+  }
+});
+scenNote();
+document.querySelectorAll("#scenVolSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#scenVolSeg button").forEach(x => x.setAttribute("aria-pressed", x === btn));
+  scenVol = +btn.dataset.v; scenNote(); scenChart.render();
+}));
 
 // ---------- 3. vol ----------
-function drawVol() {
-  const c = document.getElementById("vol");
-  const groups = [{ title: "Implied, by expiry", rows: D.impliedVol, col: "--s1" }, { title: "Realized, by window", rows: D.realizedVol, col: "--s2" }];
-  const rowH = 24, m = { l: 150, r: 46, t: 8, b: 26 };
-  const total = groups.reduce((a, g) => a + g.rows.length + 1, 0);
-  const { s, w, h } = svgFor(c, m.t + total * rowH + m.b);
-  const x = v => m.l + v / 1.9 * (w - m.l - m.r);
-  for (let v = 0; v <= 1.8001; v += 0.3) { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(v), y: h - 8, "text-anchor": "middle" }, s).textContent = Math.round(v * 100) + "%"; }
-  const tb = document.querySelector("#volTable tbody"); tb.innerHTML = "";
-  const tip = tipFor(c);
-  let row = 0;
-  groups.forEach(g => {
-    const gy = m.t + row * rowH + 16; el("text", { x: 0, y: gy, class: "strong", style: "font-family:var(--font-body);font-size:12px" }, s).textContent = g.title; row++;
-    g.rows.forEach(rw => {
-      const yy = m.t + row * rowH + 12;
-      el("text", { x: m.l - 10, y: yy + 4, "text-anchor": "end", class: "lbl" }, s).textContent = rw.label;
-      el("line", { x1: x(0), x2: x(rw.v), y1: yy, y2: yy, stroke: css(g.col), "stroke-width": 2, opacity: 0.35 }, s);
-      el("circle", { cx: x(rw.v), cy: yy, r: 6, fill: css(g.col), stroke: css("--surface"), "stroke-width": 2 }, s);
-      el("text", { x: x(rw.v) + 10, y: yy + 4, class: "strong" }, s).textContent = Math.round(rw.v * 100) + "%";
-      const hit = el("rect", { x: 0, y: yy - 11, width: w, height: 22, fill: "transparent" }, s);
-      hit.addEventListener("mousemove", ev => { const bb = c.getBoundingClientRect(); tip.innerHTML = `<div class="d">${g.title.split(",")[0]}</div><div class="r"><span>${rw.label}</span><b>${Math.round(rw.v * 100)}%</b></div><div class="r"><span>Typical day</span><b>±${(rw.v / Math.sqrt(252) * 100).toFixed(1)}%</b></div>${rw.note ? `<div class="t">${rw.note}</div>` : ""}`; placeTip(tip, c, ev.clientX - bb.left, ev.clientY - bb.top); });
-      hit.addEventListener("mouseleave", () => tip.style.display = "none");
-      const tr = document.createElement("tr"); tr.innerHTML = `<td>${g.title.split(",")[0]}: ${rw.label}</td><td class="n">${Math.round(rw.v * 100)}%</td>`; tb.appendChild(tr);
-      row++;
+(function volTable() { $("volTable").querySelector("tbody").innerHTML = [...D.impliedVol.map(r => ["Implied: " + r.label, r.v]), ...D.realizedVol.map(r => ["Realized: " + r.label, r.v])].map(([l, v]) => `<tr><td>${l}</td><td class="n">${Math.round(v * 100)}%</td><td class="n">±${(v / Math.sqrt(252) * 100).toFixed(1)}%</td></tr>`).join(""); })();
+makeChart($("vol"), {
+  label: "Implied vs realized volatility", height: () => 8 + (D.impliedVol.length + D.realizedVol.length + 2) * 24 + 26, margin: { l: 150, r: 46, t: 8, b: 26 }, full: [0, 1.9], minSpan: 0.05,
+  xFormat: v => Math.round(v * 100) + "%", zoomLabel: (a, b) => `${Math.round(a * 100)}–${Math.round(b * 100)}%`,
+  draw(c) {
+    let row = 0;
+    [{ title: "Implied, by expiry", rows: D.impliedVol, col: "--s1", kind: "Implied" }, { title: "Realized, by window", rows: D.realizedVol, col: "--s2", kind: "Realized" }].forEach(g => {
+      txt(c.top, 0, c.m.t + row * 24 + 16, g.title, { class: "strong", style: "font-family:var(--font-body);font-size:12px" }); row++;
+      g.rows.forEach(r => {
+        const yy = c.m.t + row * 24 + 12;
+        txt(c.top, c.m.l - 10, yy + 4, r.label, { "text-anchor": "end", class: "lbl" });
+        el("line", { x1: c.x(0), x2: c.x(r.v), y1: yy, y2: yy, stroke: css(g.col), "stroke-width": 2, opacity: 0.35 }, c.g);
+        const gr = el("g", {}, c.g);
+        el("circle", { cx: c.x(r.v), cy: yy, r: 6, fill: css(g.col), stroke: css("--surface"), "stroke-width": 2 }, gr);
+        txt(gr, c.x(r.v) + 10, yy + 4, Math.round(r.v * 100) + "%", { class: "strong" });
+        el("rect", { x: c.x(r.v) - 10, y: yy - 11, width: 50, height: 22, fill: "transparent" }, gr);
+        c.tip(gr, `<div class="d">${g.kind} volatility</div><div class="r"><span>${r.label}</span><b>${Math.round(r.v * 100)}%</b></div><div class="r"><span>Typical day</span><b>±${(r.v / Math.sqrt(252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical week</span><b>±${(r.v * Math.sqrt(5 / 252) * 100).toFixed(1)}%</b></div><div class="r"><span>vs this week's IV</span><b>${r.v >= 0.79 ? "+" : "−"}${Math.abs(Math.round((r.v - 0.79) * 100))} pts</b></div>${r.note ? `<div class="t">${r.note}</div>` : ""}`);
+        row++;
+      });
     });
-  });
-}
+  },
+  hover(c, v) { if (v < 0) return null; return { x: v, html: `<div class="d">At ${Math.round(v * 100)}% annualized vol</div><div class="r"><span>Typical day</span><b>±${(v / Math.sqrt(252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical week</span><b>±${(v * Math.sqrt(5 / 252) * 100).toFixed(1)}%</b></div><div class="r"><span>Typical month</span><b>±${(v * Math.sqrt(21 / 252) * 100).toFixed(1)}%</b></div>` }; }
+});
 
 // ---------- 4. calculator ----------
-const sel = document.getElementById("contract");
+const sel = $("contract"), spotIn = $("spot"), tgt = $("target"), vol = $("myVol"), qty = $("qty");
 if (!sel.options.length) D.calls.forEach(cl => { const o = document.createElement("option"); o.value = cl.id; o.textContent = cl.label; sel.appendChild(o); });
-sel.value = "J15-140";
-const spotIn = document.getElementById("spot"), tgt = document.getElementById("target"), vol = document.getElementById("myVol"), qty = document.getElementById("qty");
-let st = { contract: null, T: 0, prem: 0, fwd: 0 };
-
+sel.value = sel.querySelector("option[selected]")?.value || "J15-140";
+let st = {};
+const Q = () => Math.max(1, Math.round(+qty.value || 1));
+let distChart = null, fanChart = null, histChart = null;
 function setup(resetViews) {
-  const cl = D.calls.find(c => c.id === sel.value);
-  const S = +spotIn.value || D.afterHours;
+  const cl = D.calls.find(c => c.id === sel.value), S = +spotIn.value || D.afterHours;
   const Tfri = (expMs(cl.expiry) - FRI_CLOSE) / (365 * DAY), Tmon = (expMs(cl.expiry) - MON_OPEN) / (365 * DAY);
   const prem = Math.max(0.05, cl.ask + bsCall(S, cl.strike, Tmon, D.r, cl.iv) - bsCall(D.close, cl.strike, Tfri, D.r, cl.iv));
   st = { contract: cl, T: Tmon, prem, fwd: S * Math.exp(D.r * Tmon), S };
   [...sel.options].forEach(o => o.toggleAttribute("selected", o.value === sel.value));
-  document.getElementById("cInfo").textContent = `Fri ask ${fmt$(cl.ask)} · IV ${Math.round(cl.iv * 100)}% · ${Math.round(Tmon * 365)} days from Monday`;
+  $("cInfo").textContent = `Fri ask ${fmt$(cl.ask)} · IV ${Math.round(cl.iv * 100)}% · ${Math.round(Tmon * 365)} days from Monday`;
   tgt.min = Math.round(S * 0.4); tgt.max = Math.round(S * (cl.expiry > "2027-03" ? 2.6 : 1.8));
   if (resetViews) { tgt.value = st.fwd.toFixed(1); vol.value = Math.round(cl.iv * 100); }
-  compute();
+  const vmax = Math.max(cl.iv, 1.0) * Math.sqrt(Tmon);
+  st.fullDist = [Math.max(1, S * Math.exp(-2.8 * vmax)), S * Math.exp(2.8 * vmax)];
+  compute(true);
 }
-function compute() {
-  const { contract: cl, T, prem, fwd, S } = st;
-  const M = +tgt.value, v = +vol.value / 100, q = Math.max(1, Math.round(+qty.value || 1));
-  document.getElementById("targetOut").textContent = fmt$(M) + " (" + ((M / S - 1) >= 0 ? "+" : "") + ((M / S - 1) * 100).toFixed(0) + "%)";
-  document.getElementById("myVolOut").textContent = vol.value + "%";
+function needPrice(prem, K, T, v, S) { let a = S * 0.2, b = S * 8; for (let k = 0; k < 70; k++) { const mid = (a + b) / 2; if (expPayoff(mid, K, T, v) > prem) b = mid; else a = mid; } return (a + b) / 2; }
+function compute(newContract) {
+  const { contract: cl, T, prem, fwd, S } = st, M = +tgt.value, v = +vol.value / 100, q = Q();
+  $("targetOut").textContent = `${fmt$(M)} (${spct(M / S - 1, 0)})`; $("myVolOut").textContent = vol.value + "%";
   tgt.setAttribute("value", tgt.value); vol.setAttribute("value", vol.value);
-  const be = cl.strike + prem;
-  const pm = probAbove(fwd, be, T, cl.iv), py = probAbove(M, be, T, v);
-  const ev = (expPayoff(M, cl.strike, T, v) - prem) * 100 * q;
-  // mean price needed for EV = 0 at your vol
-  let a = S * 0.3, b = S * 6; for (let k = 0; k < 60; k++) { const mid = (a + b) / 2; if (expPayoff(mid, cl.strike, T, v) > prem) b = mid; else a = mid; }
-  const need = (a + b) / 2;
-  const needAnn = Math.log(need / S) / T;
-  document.getElementById("oCost").textContent = fmt$(prem * 100 * q, 0);
-  document.getElementById("oPrem").textContent = `${fmt$(prem)}/share × 100 × ${q}`;
-  document.getElementById("oBE").textContent = fmt$(be);
-  document.getElementById("oBEpct").textContent = `${((be / S - 1) * 100 >= 0 ? "+" : "")}${((be / S - 1) * 100).toFixed(1)}% from ${fmt$(S)}`;
-  document.getElementById("oMax").textContent = "−" + fmt$(prem * 100 * q, 0);
-  document.getElementById("oPm").textContent = pct(pm);
-  document.getElementById("oPy").textContent = pct(py);
-  document.getElementById("oPyS").textContent = `mean ${fmt$(M, 0)}, vol ${vol.value}%`;
-  const evEl = document.getElementById("oEV"); evEl.textContent = (ev >= 0 ? "+" : "−") + fmt$(Math.abs(ev), 0);
-  document.getElementById("oEVs").textContent = `${(ev / (prem * 100 * q) * 100).toFixed(0)}% of cost, undiscounted`;
-  const gap = M / need - 1;
-  const badge = gap > 0.03 ? ["good", "Your view clears the bar"] : gap > -0.03 ? ["warn", "About break-even"] : ["crit", "Your view doesn't pay for the premium"];
-  document.getElementById("verdict").innerHTML = `<span class="badge ${badge[0]}">${badge[0] === "good" ? "✓" : badge[0] === "warn" ? "≈" : "✕"} ${badge[1]}</span> At ${vol.value}% vol you need NVDA to average about <b class="num">${fmt$(need)}</b> at expiry (${needAnn >= 0 ? "+" : ""}${(needAnn * 100).toFixed(0)}% a year from ${fmt$(S)}) just to break even on average. The market prices it at ${fmt$(fwd)} (+3.75% a year).`;
-  drawDist(M, v, be, need);
+  const be = cl.strike + prem, pm = probAbove(fwd, be, T, cl.iv), py = probAbove(M, be, T, v), ev = (expPayoff(M, cl.strike, T, v) - prem) * 100 * q;
+  const need = needPrice(prem, cl.strike, T, v, S), needAnn = Math.log(need / S) / T;
+  st.be = be; st.need = need; st.cfP = py; st.cfEV = ev;
+  $("oCost").textContent = fmt$(prem * 100 * q, 0); $("oPrem").textContent = `${fmt$(prem)}/share × 100 × ${q}`;
+  $("oBE").textContent = fmt$(be); $("oBEpct").textContent = `${spct(be / S - 1)} from ${fmt$(S)}`;
+  $("oMax").textContent = "−" + fmt$(prem * 100 * q, 0); $("oPm").textContent = pct(pm); $("oPy").textContent = pct(py);
+  $("oPyS").textContent = `mean ${fmt$(M, 0)}, vol ${vol.value}%`;
+  $("oEV").textContent = sgn$(ev); $("oEVs").textContent = `${(ev / (prem * 100 * q) * 100).toFixed(0)}% of cost, undiscounted`;
+  const gap = M / need - 1, badge = gap > 0.03 ? ["good", "✓", "Your view clears the bar"] : gap > -0.03 ? ["warn", "≈", "About break-even"] : ["crit", "✕", "Your view doesn't pay for the premium"];
+  $("verdict").innerHTML = `<span class="badge ${badge[0]}">${badge[1]} ${badge[2]}</span> At ${vol.value}% vol you need NVDA to average about <b class="num">${fmt$(need)}</b> at expiry (${spct(needAnn, 0)} a year from ${fmt$(S)}) just to break even on average. The market prices it at ${fmt$(fwd)} (+3.75% a year).`;
+  if (distChart) { if (newContract) distChart.setFull(st.fullDist); else distChart.render(); }
+  scheduleMC();
 }
-function drawDist(M, v, be, need) {
-  const { contract: cl, T, fwd, S, prem } = st;
-  const c = document.getElementById("dist");
-  const { s, w, h } = svgFor(c, 250);
-  const m = { l: 14, r: 14, t: 22, b: 26 };
-  const vmax = Math.max(v, cl.iv), sq = vmax * Math.sqrt(T);
-  const lo = Math.min(fwd, M) * Math.exp(-2.6 * sq), hi = Math.max(fwd, M) * Math.exp(2.6 * sq);
-  const x = p => m.l + (p - lo) / (hi - lo) * (w - m.l - m.r);
-  const K = 160, xs = Array.from({ length: K + 1 }, (_, i) => lo + (hi - lo) * i / K);
-  const fy = xs.map(p => lnPdf(p, M, T, v)), fm = xs.map(p => lnPdf(p, fwd, T, cl.iv));
-  const ymax = Math.max(...fy, ...fm) * 1.08;
-  const y = d => h - m.b - d / ymax * (h - m.t - m.b);
-  // ticks
-  const step = (hi - lo) > 300 ? 100 : (hi - lo) > 120 ? 50 : (hi - lo) > 50 ? 20 : 10;
-  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) { el("line", { x1: x(p), x2: x(p), y1: m.t, y2: h - m.b, stroke: css("--grid") }, s); el("text", { x: x(p), y: h - 8, "text-anchor": "middle" }, s).textContent = "$" + p; }
-  el("line", { x1: m.l, x2: w - m.r, y1: h - m.b, y2: h - m.b, stroke: css("--rule") }, s);
-  // profit zone under your curve
-  const zone = xs.map((p, i) => [p, fy[i]]).filter(([p]) => p >= be);
-  if (zone.length > 1) el("path", { d: `M${x(zone[0][0])} ${h - m.b} ` + zone.map(([p, d]) => `L${x(p).toFixed(1)} ${y(d).toFixed(1)}`).join(" ") + ` L${x(zone[zone.length - 1][0])} ${h - m.b} Z`, fill: css("--s1"), opacity: 0.18 }, s);
-  el("path", { d: xs.map((p, i) => (i ? "L" : "M") + x(p).toFixed(1) + " " + y(fm[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" }, s);
-  el("path", { d: xs.map((p, i) => (i ? "L" : "M") + x(p).toFixed(1) + " " + y(fy[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, s);
-  const vlines = [{ p: S, l: "Now " + fmt$(S, 0), c: "--ink-3", d: "2 3" }, { p: cl.strike, l: "Strike $" + cl.strike, c: "--ink-3", d: "2 3" }, { p: be, l: "Breakeven " + fmt$(be, 0), c: "--ink", d: "" }];
-  let lastX = -999, lane = 0;
-  vlines.sort((a, b) => a.p - b.p).forEach(vl => { if (vl.p < lo || vl.p > hi) return; const xx = x(vl.p); lane = (xx - lastX < 92) ? lane + 1 : 0; lastX = xx;
-    el("line", { x1: xx, x2: xx, y1: m.t - 4 + lane * 13, y2: h - m.b, stroke: css(vl.c), "stroke-width": vl.d ? 1 : 1.5, "stroke-dasharray": vl.d }, s);
-    el("text", { x: xx + 4, y: m.t + 4 + lane * 13, class: vl.d ? "lbl" : "strong" }, s).textContent = vl.l; });
-  // hover
-  const tip = tipFor(c);
-  const cross = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), visibility: "hidden" }, s);
-  const hit = el("rect", { x: m.l, y: 0, width: w - m.l - m.r, height: h, fill: "transparent" }, s);
-  const q = Math.max(1, Math.round(+qty.value || 1));
-  hit.addEventListener("mousemove", ev => {
-    const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width);
-    const p = lo + (px - m.l) / (w - m.l - m.r) * (hi - lo);
-    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
-    const pl = (Math.max(p - cl.strike, 0) - prem) * 100 * q;
-    tip.innerHTML = `<div class="d">NVDA at expiry ${fmt$(p)}</div><div class="r"><span>P/L</span><b>${pl >= 0 ? "+" : "−"}${fmt$(Math.abs(pl), 0)}</b></div><div class="r"><span>Chance above, market</span><b>${pct(probAbove(fwd, p, T, cl.iv))}</b></div><div class="r"><span>Chance above, yours</span><b>${pct(probAbove(M, p, T, v))}</b></div>`;
-    placeTip(tip, c, px * (r.width / w), 30);
-  });
-  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+
+// ---------- 5. Monte Carlo ----------
+const logRets = P.slice(1).map((p, i) => Math.log(p[1] / P[i][1]));
+let mcSeed = 20261207, mcModel = "ln", mc = null, mcTimer = null;
+function scheduleMC() { clearTimeout(mcTimer); mcTimer = setTimeout(runMC, 120); }
+function simulate() {
+  const cl = st.contract, S0 = st.S, M = +tgt.value, n = +$("mcN").value, jump = +$("mcJump").value / 100;
+  const dates = tradingDays("2026-12-07", cl.expiry), steps = dates.length, jIdx = dates.indexOf("2026-12-09");
+  const rnd = mulberry32(mcSeed); let spare = null;
+  const gauss = () => { if (spare !== null) { const s = spare; spare = null; return s; } let u = 0; while (u === 0) u = rnd(); const v = rnd(), r = Math.sqrt(-2 * Math.log(u)); spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v); };
+  let boot = null, sd = 0, mu;
+  if (mcModel === "ln") { sd = +$("mcVol").value / 100 / Math.sqrt(252); mu = Math.log(M / S0) / steps - sd * sd / 2; }
+  else { const w = mcModel === "b60" ? 60 : logRets.length, r = logRets.slice(-w), m0 = r.reduce((a, b) => a + b, 0) / r.length; boot = r.map(x => x - m0); const adj = Math.log(boot.reduce((a, b) => a + Math.exp(b), 0) / boot.length); mu = Math.log(M / S0) / steps - adj; }
+  const every = Math.max(1, Math.ceil(steps / 120)), cps = [0];
+  for (let s = every; s < steps; s += every) cps.push(s); if (cps[cps.length - 1] !== steps) cps.push(steps);
+  const x = new Float64Array(n).fill(Math.log(S0)), tmp = new Float64Array(n), pcts = [], samples = Array.from({ length: 16 }, () => []);
+  const record = s => { for (let p = 0; p < n; p++) tmp[p] = Math.exp(x[p]); const above = tmp.reduce((a, v) => a + (v > st.be ? 1 : 0), 0); for (let k = 0; k < 16; k++) samples[k].push(tmp[k]); tmp.sort(); const at = q => tmp[Math.min(n - 1, Math.floor(q * n))]; pcts.push({ s, p5: at(0.05), p25: at(0.25), p50: at(0.5), p75: at(0.75), p95: at(0.95), above: above / n }); };
+  record(0); let ci = 1;
+  for (let s = 1; s <= steps; s++) {
+    const isJ = s - 1 === jIdx && jump > 0;
+    for (let p = 0; p < n; p++) { let inc = boot ? mu + boot[Math.floor(rnd() * boot.length)] : mu + sd * gauss(); if (isJ) inc += -jump * jump / 2 + jump * gauss(); x[p] += inc; }
+    if (s === cps[ci]) { record(s); ci++; }
+  }
+  const prem = st.prem, q = Q(), pl = new Float64Array(n); let sum = 0, sum2 = 0, win = 0, zero = 0;
+  for (let p = 0; p < n; p++) { const ST = Math.exp(x[p]), v = (Math.max(ST - cl.strike, 0) - prem) * 100 * q; pl[p] = v; sum += v; sum2 += v * v; if (v > 0) win++; if (ST <= cl.strike) zero++; }
+  const mean = sum / n, sdv = Math.sqrt(Math.max(0, sum2 / n - mean * mean)); pl.sort();
+  return { dates, steps, jIdx, cps, pcts, samples, pl, mean, se: sdv / Math.sqrt(n), pWin: win / n, pZero: zero / n, n, q, prem, cost: prem * 100 * q, at: qq => pl[Math.min(n - 1, Math.floor(qq * n))] };
 }
+function runMC() {
+  if (!st.contract || !fanChart) return;
+  mc = simulate();
+  const jumpOn = mc.jIdx >= 0 && +$("mcJump").value > 0;
+  $("mPp").textContent = pct(mc.pWin, 1); $("mPpS").textContent = `closed form, no jump: ${pct(st.cfP, 1)}`;
+  $("mEV").textContent = sgn$(mc.mean); $("mEVs").textContent = `closed form, no jump: ${sgn$(st.cfEV)}`;
+  $("mZero").textContent = pct(mc.pZero, 1); $("mMed").textContent = sgn$(mc.at(0.5));
+  $("mRange").textContent = `${sgn$(mc.at(0.05))} to ${sgn$(mc.at(0.95))}`; $("mSE").textContent = "±" + fmt$(mc.se, 0);
+  $("mcSeedInfo").textContent = `Seed ${mcSeed} · ${mc.n.toLocaleString()} paths × ${mc.steps} trading days`;
+  const z = mc.mean / Math.max(mc.se, 1e-9), badge = z > 2 ? ["good", "✓", "Positive beyond simulation noise"] : z > -2 ? ["warn", "≈", "Indistinguishable from zero"] : ["crit", "✕", "Negative beyond simulation noise"];
+  $("mcVerdict").innerHTML = `<span class="badge ${badge[0]}">${badge[1]} ${badge[2]}</span> Expected P/L is ${sgn$(mc.mean)} ± ${fmt$(1.96 * mc.se, 0)} (95% interval from simulation noise) on a ${fmt$(mc.cost, 0)} cost. ${jumpOn ? `The ${$("mcJump").value}% 10-Q jump on Dec 9 is included.` : mc.jIdx < 0 ? "This contract expires before the 10-Q deadline, so there's no jump." : "No 10-Q jump in this run."}`;
+  $("fanSub").textContent = `${mc.n.toLocaleString()} paths · ${dateLabel(mc.dates[0])} to ${dateLabelY(mc.dates[mc.steps - 1])}`;
+  $("histSub").textContent = `${st.contract.label} · ${mc.q} contract${mc.q > 1 ? "s" : ""}`;
+  fanChart.setFull([0, mc.steps]);
+  histChart.setFull([mc.pl[0] - mc.cost * 0.05, Math.max(mc.at(0.99), mc.cost * 0.5)]);
+}
+
+distChart = makeChart($("dist"), {
+  label: "Price distribution at expiry", height: 260, margin: { l: 14, r: 14, t: 40, b: 26 }, full: [80, 220],
+  xFormat: v => "$" + v, zoomLabel: (a, b) => `$${a.toFixed(0)}–${b.toFixed(0)}`,
+  draw(c) {
+    if (!st.contract) return;
+    const { contract: cl, T, fwd, S } = st, M = +tgt.value, v = +vol.value / 100, be = st.be;
+    const K = 200, xs = Array.from({ length: K + 1 }, (_, i) => Math.max(0.01, c.a + (c.b - c.a) * i / K));
+    const fy = xs.map(p => lnPdf(p, M, T, v)), fm = xs.map(p => lnPdf(p, fwd, T, cl.iv));
+    const ymax = Math.max(...fy, ...fm, 1e-9) * 1.1, y = c.yAxis(0, ymax, null, 4);
+    el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: c.h - c.m.b, y2: c.h - c.m.b, stroke: css("--rule") }, c.g);
+    const zone = xs.map((p, i) => [p, fy[i]]).filter(([p]) => p >= be);
+    if (zone.length > 1) el("path", { d: `M${c.x(zone[0][0])} ${c.h - c.m.b} ` + zone.map(([p, d]) => `L${c.x(p).toFixed(1)} ${y(d).toFixed(1)}`).join(" ") + ` L${c.x(zone[zone.length - 1][0])} ${c.h - c.m.b} Z`, fill: css("--s1"), opacity: 0.18 }, c.g);
+    el("path", { d: xs.map((p, i) => (i ? "L" : "M") + c.x(p).toFixed(1) + " " + y(fm[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" }, c.g);
+    el("path", { d: xs.map((p, i) => (i ? "L" : "M") + c.x(p).toFixed(1) + " " + y(fy[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, c.g);
+    const lines = [{ p: S, l: "Now " + fmt$(S, 0), dash: "2 3", t: "Your purchase price." }, { p: cl.strike, l: "Strike $" + cl.strike, dash: "2 3", t: "Below this at expiry the call is worth $0." }, { p: be, l: "Breakeven " + fmt$(be, 0), dash: "", t: `Strike + cost. Chance above: ${pct(probAbove(fwd, be, T, cl.iv))} (market), ${pct(probAbove(M, be, T, v))} (yours).` }, { p: st.need, l: "Need " + fmt$(st.need, 0), dash: "6 3", t: "The average price at expiry where expected P/L = 0 at your vol." }]
+      .filter(l => l.p >= c.a && l.p <= c.b).sort((p1, p2) => p1.p - p2.p);
+    let lastX = -999, lane = 0;
+    lines.forEach(l => { const xx = c.x(l.p); lane = xx - lastX < 96 ? lane + 1 : 0; lastX = xx;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 30 + lane * 13, y2: c.h - c.m.b, stroke: l.dash === "" ? css("--ink") : css("--ink-3"), "stroke-width": l.dash === "" ? 1.5 : 1, "stroke-dasharray": l.dash }, c.g);
+      c.tip(txt(c.top, xx + 4, c.m.t - 22 + lane * 13, l.l, { class: l.dash === "" ? "strong" : "lbl" }), `<div class="d">${l.l}</div><div class="t">${l.t}</div>`); });
+  },
+  hover(c, p) {
+    if (!st.contract || p <= 0) return null;
+    const { contract: cl, T, fwd, prem } = st, M = +tgt.value, v = +vol.value / 100, q = Q(), pl = (Math.max(p - cl.strike, 0) - prem) * 100 * q;
+    return { x: p, dot: { y: c.y(lnPdf(p, M, T, v)) }, html: `<div class="d">NVDA at expiry ${fmt$(p)}</div><div class="r"><span>P/L</span><b>${sgn$(pl)}</b></div><div class="r"><span>Return on cost</span><b>${spct(pl / (prem * 100 * q), 0)}</b></div><div class="r"><span>Chance above, market</span><b>${pct(probAbove(fwd, p, T, cl.iv))}</b></div><div class="r"><span>Chance above, yours</span><b>${pct(probAbove(M, p, T, v))}</b></div>` };
+  }
+});
+fanChart = makeChart($("fan"), {
+  label: "Simulated price paths", height: 300, clipPlot: true, margin: { l: 52, r: 100, t: 16, b: 26 }, full: [0, 10], minSpan: 2,
+  xTicks(a, b, w) { if (!mc) return []; const out = [], step = Math.max(1, Math.ceil((b - a) / Math.max(3, (w - 160) / 80))); for (let s = Math.max(0, Math.ceil(a)); s <= Math.min(mc.steps, b); s += step) out.push({ v: s, l: s === 0 ? "Mon open" : dateLabel(mc.dates[s - 1]) }); return out; },
+  zoomLabel: (a, b) => mc ? `${a < 1 ? "Mon open" : dateLabel(mc.dates[Math.max(0, Math.ceil(a) - 1)])} – ${dateLabel(mc.dates[Math.max(0, Math.min(mc.steps, Math.floor(b)) - 1)])}` : "",
+  draw(c) {
+    if (!mc) return;
+    const vis = mc.pcts.filter(p => p.s >= c.a - 3 && p.s <= c.b + 3), cl = st.contract;
+    let lo = Math.min(...vis.map(p => p.p5), cl.strike), hi = Math.max(...vis.map(p => p.p95), st.be); const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+    const y = c.yAxis(lo, hi, v => "$" + v.toFixed(0));
+    const area = (k1, k2) => "M" + mc.pcts.map(p => `${c.x(p.s).toFixed(1)} ${y(p[k1]).toFixed(1)}`).join(" L") + " L" + mc.pcts.slice().reverse().map(p => `${c.x(p.s).toFixed(1)} ${y(p[k2]).toFixed(1)}`).join(" L") + " Z";
+    el("path", { d: area("p95", "p5"), fill: css("--band") }, c.g);
+    el("path", { d: area("p75", "p25"), fill: css("--band2") }, c.g);
+    mc.samples.forEach(sp => el("path", { d: sp.map((v, i) => (i ? "L" : "M") + c.x(mc.pcts[i].s).toFixed(1) + " " + y(v).toFixed(1)).join(" "), fill: "none", stroke: css("--ink-3"), "stroke-width": 0.8, opacity: 0.35 }, c.g));
+    el("path", { d: mc.pcts.map((p, i) => (i ? "L" : "M") + c.x(p.s).toFixed(1) + " " + y(p.p50).toFixed(1)).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2 }, c.g);
+    [{ v: st.be, l: "Breakeven " + fmt$(st.be, 0), col: "--ink", t: `Strike + cost. ${pct(mc.pWin, 1)} of paths finish above it.` }, { v: cl.strike, l: "Strike $" + cl.strike, col: "--ink-3", t: `${pct(mc.pZero, 1)} of paths finish below it and the call expires worthless.` }].forEach(r => {
+      if (r.v < lo || r.v > hi) return;
+      el("line", { x1: c.m.l, x2: c.w - c.m.r, y1: y(r.v), y2: y(r.v), stroke: css(r.col), "stroke-dasharray": "5 4" }, c.g);
+      c.tip(txt(c.top, c.w - c.m.r + 6, y(r.v) + 4, r.l, { class: r.col === "--ink" ? "strong" : "lbl" }), `<div class="d">${r.l}</div><div class="t">${r.t}</div>`);
+    });
+    if (mc.jIdx >= 0 && +$("mcJump").value > 0 && mc.jIdx + 1 >= c.a && mc.jIdx + 1 <= c.b) {
+      const xx = c.x(mc.jIdx + 0.5), gr = el("g", {}, c.g);
+      el("line", { x1: xx, x2: xx, y1: c.m.t, y2: c.h - c.m.b, stroke: css("--s2"), "stroke-width": 1.5, "stroke-dasharray": "3 3" }, gr);
+      el("rect", { x: xx - 9, y: c.m.t, width: 18, height: c.h - c.m.t - c.m.b, fill: "transparent" }, gr);
+      txt(gr, Math.min(xx + 5, c.w - c.m.r - 64), c.m.t + 12, "10-Q jump", { class: "lbl" });
+      c.tip(gr, `<div class="d">Wed Dec 9 · 10-Q deadline</div><div class="r"><span>Jump size (1σ)</span><b>±${$("mcJump").value}%</b></div><div class="r"><span>≈ in dollars</span><b>±${fmt$(st.S * +$("mcJump").value / 100)}</b></div><div class="t">Every path gets an extra mean-preserving log return that day, on top of the ordinary move. Set the size in the controls.</div>`);
+    }
+  },
+  hover(c, xv) {
+    if (!mc) return null; let best = mc.pcts[0]; for (const p of mc.pcts) if (Math.abs(p.s - xv) < Math.abs(best.s - xv)) best = p;
+    const d = best.s === 0 ? "Monday open (start)" : dateLabelY(mc.dates[best.s - 1]);
+    return { x: best.s, dot: { y: c.y(best.p50) }, html: `<div class="d">${d}${best.s === mc.jIdx + 1 && +$("mcJump").value > 0 ? " · 10-Q day" : ""}</div><div class="r"><span>95th pct</span><b>${fmt$(best.p95)}</b></div><div class="r"><span>75th pct</span><b>${fmt$(best.p75)}</b></div><div class="r"><span>Median</span><b>${fmt$(best.p50)}</b></div><div class="r"><span>25th pct</span><b>${fmt$(best.p25)}</b></div><div class="r"><span>5th pct</span><b>${fmt$(best.p5)}</b></div><div class="r"><span>Above breakeven</span><b>${pct(best.above, 1)}</b></div>` };
+  }
+});
+histChart = makeChart($("hist"), {
+  label: "Simulated P/L distribution", height: 250, margin: { l: 52, r: 16, t: 40, b: 26 }, full: [-1000, 1000],
+  xFormat: v => sgn$(v), zoomLabel: (a, b) => `${sgn$(a)} to ${sgn$(b)}`,
+  draw(c) {
+    if (!mc) return;
+    const nb = Math.max(20, Math.min(70, Math.floor((c.w - c.m.l - c.m.r) / 12))), bw = (c.b - c.a) / nb, counts = new Array(nb).fill(0);
+    const lowerIdx = v => { let lo = 0, hi = mc.n; while (lo < hi) { const m = (lo + hi) >> 1; if (mc.pl[m] < v) lo = m + 1; else hi = m; } return lo; };
+    for (let k = 0; k < nb; k++) counts[k] = lowerIdx(c.a + (k + 1) * bw) - lowerIdx(c.a + k * bw);
+    // The "expires worthless" bin can be 10x taller than the rest; scale to the other bins and mark it off-scale.
+    const isZeroBin = k => c.a + k * bw <= -mc.cost + 1e-6 && c.a + (k + 1) * bw > -mc.cost;
+    const rest = Math.max(1, ...counts.filter((_, k) => !isZeroBin(k))), spike = Math.max(...counts.filter((_, k) => isZeroBin(k)), 0);
+    const capped = spike > rest * 3, ymax = (capped ? rest * 1.35 : Math.max(spike, rest) * 1.12) / mc.n, y = c.yAxis(0, ymax, v => pct(v, v < 0.1 ? 1 : 0), 4);
+    counts.forEach((cnt, k) => {
+      if (!cnt) return; const x0 = c.a + k * bw, x1 = x0 + bw, f = cnt / mc.n, mid = (x0 + x1) / 2, off = capped && isZeroBin(k), fy = off ? y(ymax) : y(f);
+      const r = el("rect", { x: c.x(x0) + 1, y: fy, width: Math.max(1, c.x(x1) - c.x(x0) - 2), height: y(0) - fy, rx: 2, fill: mid < 0 ? css("--s2") : css("--s1") }, c.g);
+      if (off) { el("path", { d: `M${c.x(x0) + 1} ${fy + 8} l${(c.x(x1) - c.x(x0) - 2) / 2} -5 l${(c.x(x1) - c.x(x0) - 2) / 2} 5`, fill: "none", stroke: css("--surface"), "stroke-width": 2 }, c.g); c.tip(txt(c.top, c.x(x1) + 4, fy + 10, `${pct(mc.pZero, 0)} expire worthless (bar cut)`, { class: "lbl" }), `<div class="d">Expires worthless</div><div class="r"><span>Share of paths</span><b>${pct(mc.pZero, 1)}</b></div><div class="t">The bar is cut so the rest of the distribution is readable.</div>`); }
+      c.tip(r, `<div class="d">P/L ${sgn$(x0)} to ${sgn$(x1)}</div><div class="r"><span>Share of paths</span><b>${pct(f, 1)}</b></div><div class="r"><span>Paths</span><b>${cnt.toLocaleString()}</b></div>${x0 <= -mc.cost + 1e-6 ? `<div class="t">Includes every path that expires worthless (${pct(mc.pZero, 1)}).</div>` : `<div class="r"><span>NVDA at expiry ≈</span><b>${fmt$(st.contract.strike + st.prem + mid / 100 / mc.q)}</b></div>`}`);
+    });
+    [{ v: 0, l: "$0", col: "--ink-3", t: "Break-even line." }, { v: mc.mean, l: "Expected " + sgn$(mc.mean), col: "--ink", t: `Average P/L over ${mc.n.toLocaleString()} paths, ±${fmt$(mc.se, 0)} standard error.` }].forEach(r => {
+      if (r.v < c.a || r.v > c.b) return; const xx = c.x(r.v), lane = r.v === mc.mean && Math.abs(c.x(0) - xx) < 80 ? 1 : 0;
+      el("line", { x1: xx, x2: xx, y1: c.m.t - 30 + lane * 14, y2: c.h - c.m.b, stroke: css(r.col), "stroke-width": r.col === "--ink" ? 1.5 : 1, "stroke-dasharray": "5 4" }, c.g);
+      c.tip(txt(c.top, xx + 4, c.m.t - 24 + lane * 14, r.l, { class: r.col === "--ink" ? "strong" : "lbl" }), `<div class="d">${r.l}</div><div class="t">${r.t}</div>`);
+    });
+  },
+  hover(c, v) {
+    if (!mc) return null; let lo = 0, hi = mc.n; while (lo < hi) { const m = (lo + hi) >> 1; if (mc.pl[m] <= v) lo = m + 1; else hi = m; }
+    const below = lo / mc.n;
+    return { x: v, html: `<div class="d">P/L of ${sgn$(v)}</div><div class="r"><span>Chance of doing worse</span><b>${pct(below, 1)}</b></div><div class="r"><span>Chance of doing better</span><b>${pct(1 - below, 1)}</b></div><div class="r"><span>Return on cost</span><b>${spct(v / mc.cost, 0)}</b></div>` };
+  }
+});
+
+function setModel(m) {
+  mcModel = m; document.querySelectorAll("#mcModel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m));
+  $("mcVolCtl").style.display = m === "ln" ? "" : "none";
+  const w = m === "b60" ? 60 : logRets.length, r = logRets.slice(-w), mean = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1));
+  $("mcModelHint").textContent = m === "ln" ? "Normal daily log returns at the base volatility." : `Resamples NVDA's actual daily returns from the last ${w} sessions (realized vol ${Math.round(sd * Math.sqrt(252) * 100)}%, worst day ${spct(Math.exp(Math.min(...r)) - 1)}, best ${spct(Math.exp(Math.max(...r)) - 1)}).`;
+}
+const syncOut = id => { $(id + "Out").textContent = $(id).value + "%"; $(id).setAttribute("value", $(id).value); };
+document.querySelectorAll("#mcModel button").forEach(b => b.addEventListener("click", () => { setModel(b.dataset.v); $("mcJump").value = b.dataset.v === "ln" ? 8.7 : 0; syncOut("mcJump"); scheduleMC(); }));
+$("mcVol").addEventListener("input", () => { syncOut("mcVol"); scheduleMC(); });
+$("mcJump").addEventListener("input", () => { syncOut("mcJump"); scheduleMC(); });
+$("mcN").addEventListener("change", () => { [...$("mcN").options].forEach(o => o.toggleAttribute("selected", o.value === $("mcN").value)); scheduleMC(); });
+$("mcSeed").addEventListener("click", () => { mcSeed = Math.floor(Math.random() * 1e9); runMC(); });
+syncOut("mcVol"); syncOut("mcJump"); setModel("ln");
 
 sel.addEventListener("change", () => setup(true));
 document.querySelectorAll("#spotSeg button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); spotIn.value = b.dataset.v; setup(true); }));
 spotIn.addEventListener("change", () => { document.querySelectorAll("#spotSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === (+spotIn.value).toFixed(2))); setup(true); });
-tgt.addEventListener("input", compute); vol.addEventListener("input", compute); qty.addEventListener("input", compute);
-document.getElementById("resetTarget").addEventListener("click", () => { tgt.value = st.fwd.toFixed(1); compute(); });
-document.getElementById("resetVol").addEventListener("click", () => { vol.value = Math.round(st.contract.iv * 100); compute(); });
+tgt.addEventListener("input", () => compute(false)); vol.addEventListener("input", () => compute(false)); qty.addEventListener("input", () => compute(false));
+$("resetTarget").addEventListener("click", () => { tgt.value = st.fwd.toFixed(1); compute(false); });
+$("resetVol").addEventListener("click", () => { vol.value = Math.round(st.contract.iv * 100); compute(false); });
 
-// checklist
 const boxes = document.querySelectorAll("#checks input");
-boxes.forEach(b => b.addEventListener("change", () => { const k = [...boxes].filter(x => x.checked).length; document.getElementById("checkScore").textContent = `${k} of ${boxes.length} checked`; }));
+boxes.forEach(b => b.addEventListener("change", () => { $("checkScore").textContent = `${[...boxes].filter(x => x.checked).length} of ${boxes.length} checked`; }));
 
-function drawAll() { drawPrice(); drawScen(); drawVol(); if (st.contract) compute(); }
-setup(true); drawAll();
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+setup(true); clearTimeout(mcTimer); runMC();
+document.documentElement.setAttribute("data-ready", "1");
+// re-render only charts whose width changed (mobile URL-bar scrolls fire resize without a width change)
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => charts.forEach(c => { if (c.container.clientWidth !== c.lastW) c.render(); }), 120); });
 })();
 </script>
 </body>

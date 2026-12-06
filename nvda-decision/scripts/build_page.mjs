@@ -1,4 +1,4 @@
-// Pre-render the NVDA dashboard so its charts show without JavaScript.
+// Pre-render the NVDA dashboard so its six charts show without JavaScript.
 // Opens scripts/template.html in headless Edge or Chrome, waits for the charts to draw,
 // reads the DOM over the DevTools protocol and writes it to index.html. In a browser the
 // page script still runs and redraws the charts with hover and the calculator.
@@ -53,12 +53,12 @@ let code = 0;
 try {
   const t = await pageTarget();
   let html = "";
-  for (let i = 0; i < 40; i++) {   // wait until all four charts are drawn
+  for (let i = 0; i < 60; i++) {   // wait until the script marks the page ready (all six charts drawn, simulation run)
     await sleep(250);
-    html = await evaluate(t.webSocketDebuggerUrl, "document.readyState === 'complete' && document.querySelectorAll('.chart svg').length === 4 ? document.documentElement.outerHTML : ''");
+    html = await evaluate(t.webSocketDebuggerUrl, "document.readyState === 'complete' && document.documentElement.dataset.ready === '1' && document.querySelectorAll('.chart svg').length === 6 ? document.documentElement.outerHTML : ''");
     if (html) break;
   }
-  const need = ['id="price"><svg', 'id="scen"><svg', 'id="vol"><svg', 'id="dist"><svg', "<td>8</td>"];
+  const need = ['id="price"><svg', 'id="scen"><svg', 'id="vol"><svg', 'id="dist"><svg', 'id="fan"><svg', 'id="hist"><svg', "<td>8</td>"];
   const missing = need.filter(m => !html.includes(m));
   if (missing.length) throw new Error(`Rendered page is missing ${missing.join(", ")}; not writing ${output}.`);
   writeFileSync(output, "<!doctype html>\n" + html + "\n");
